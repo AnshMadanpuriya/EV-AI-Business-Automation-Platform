@@ -44,3 +44,23 @@ test('an in-flight old reply cannot restore cleared conversation context',async(
   expect(container.textContent).not.toContain('STALE ANSWER');
   expect(container.querySelector('textarea').disabled).toBe(false);
 });
+
+test('LAN HTTP can mount, send and reset chat without randomUUID',async()=>{
+ const cryptoBefore=Object.getOwnPropertyDescriptor(globalThis,'crypto');
+ Object.defineProperty(globalThis,'crypto',{configurable:true,value:{getRandomValues:bytes=>{for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);return bytes;}}});
+ try {
+  const sent=[];global.fetch=vi.fn(async(url,options)=>{
+   if(!options?.body)return {ok:true,json:async()=>({success:true})};
+   sent.push(JSON.parse(options.body));return {ok:true,json:async()=>({response:'LAN answer',mode:'local'})};
+  });
+  await open();await send('charging');
+  expect(container.textContent).toContain('LAN answer');
+  const oldSession=sent[0].sessionId;
+  await act(async()=>container.querySelector('[aria-label="New chat and retry connection"]').click());
+  await send('range');
+  expect(sent[1].sessionId).not.toBe(oldSession);
+  expect(sent[1].messageId).not.toBe(sent[0].messageId);
+ } finally {
+  if(cryptoBefore)Object.defineProperty(globalThis,'crypto',cryptoBefore);else delete globalThis.crypto;
+ }
+});

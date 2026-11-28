@@ -36,12 +36,10 @@ test('keyboard mode retains compact panel width',()=>{const style=panelStyles(96
 for(const [width,height,keyboard] of [[320,640,false],[768,320,false],[960,430,false],[1366,520,false],[390,844,true]])test(`support launchers stay vertical at ${width}x${height}, keyboard=${keyboard}`,()=>{let direction='';for(const rule of parseRules(css)){if(!rule.selector.split(',').some(selector=>/^\.support-dock(?:\[.*?\])?$/.test(selector.trim())))continue;if(rule.selector.includes('data-keyboard')&&!keyboard)continue;if(rule.media.some(media=>[...media.matchAll(/max-(width|height):\s*(\d+)px/g)].some(([,axis,limit])=>(axis==='width'?width:height)>Number(limit))))continue;const match=rule.body.match(/flex-direction:\s*(\w+)/);if(match)direction=match[1];}assert.equal(direction,'column');});
 
 test('RAG is positioned beside the microphone instead of taking another vertical row',()=>{
- const root=panelStyles(960,430,'.ev-chatbot-root');assert.equal(root.position,'absolute');assert.equal(root.bottom,'0');assert.equal(root.width,'var(--support-size)');assert.equal(root.height,'var(--support-size)');assert.equal(root.right,'calc(var(--support-size) + var(--support-gap))');
+ const root=panelStyles(960,430,'.ev-chatbot-root');assert.equal(root.position,'absolute');assert.equal(root.left,'auto');assert.equal(root.bottom,'0');assert.equal(root.width,'var(--support-size)');assert.equal(root.height,'var(--support-size)');assert.equal(root.right,'calc(var(--support-size) + var(--support-gap))');
 });
-for(const [width,height]of [[320,640],[390,844],[768,320],[960,430],[1366,520]])test(`L-shaped dock has RAG beside mic and WhatsApp above mic at ${width}x${height}`,()=>{
- const size=48,gap=10,right=width<=600?12:16,bottom=height-12;const mic={x:width-right-size,y:bottom-size};const rag={x:mic.x-size-gap,y:mic.y};const whatsapp={x:mic.x,y:mic.y-size-gap};
- assert.equal(rag.y,mic.y);assert.equal(whatsapp.x,mic.x);assert.ok(rag.x>=0);assert.ok(whatsapp.y>=0);assert.equal(mic.x-rag.x,size+gap);
-});
-test('eyebrow title and description have individual smooth transition rules',()=>{
- const hero=fs.readFileSync(path.join(__dirname,'../frontend/src/index.css'),'utf8');assert.ok(hero.includes('transition:opacity 1.15s ease-in-out'));for(const selector of ['.premium-hero__text-slide.is-active>.premium-hero__eyebrow','.premium-hero__text-slide.is-active>h1','.premium-hero__text-slide.is-active>p'])assert.ok(hero.includes(selector));assert.ok(hero.includes('transform:translateY(10px)'));
+test('caption transition survives the global reduced-motion reset',()=>{
+ const hero=fs.readFileSync(path.join(__dirname,'../frontend/src/index.css'),'utf8');
+ assert.ok(hero.includes('transition:opacity .75s ease-in-out .3s!important'));
+ assert.ok(hero.includes('transform:none!important;transition:opacity .3s ease-in-out!important'));
 });

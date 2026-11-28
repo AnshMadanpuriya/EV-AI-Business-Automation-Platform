@@ -1,5 +1,5 @@
 .support-dock { --support-size:48px; --support-gap:10px; --support-footprint:calc(var(--support-size) + var(--support-size) + var(--support-gap)); position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); display:flex; flex-direction:column; align-items:center; gap:var(--support-gap); z-index:1000; }
-.support-dock .ev-chatbot-root { position:absolute; right:calc(var(--support-size) + var(--support-gap)); bottom:0; width:var(--support-size); height:var(--support-size); }
+.support-dock .ev-chatbot-root { position:absolute; left:auto; right:calc(var(--support-size) + var(--support-gap)); bottom:0; width:var(--support-size); height:var(--support-size); }
 .support-dock .ev-chat-launcher,.support-dock .whatsapp-smart-chat,.support-launcher { position:relative; inset:auto; display:grid; place-items:center; width:var(--support-size); min-width:var(--support-size); height:var(--support-size); min-height:var(--support-size); flex:none; padding:6px; border:1px solid #547190; border-radius:50%; color:white; cursor:pointer; animation:none; box-sizing:border-box; }
 .support-dock .whatsapp-smart-chat { z-index:auto; transform:none; }
 .support-dock .whatsapp-smart-chat::before { display:none; }
@@ -22,7 +22,7 @@
  .support-dock .ev-chat-window,.support-dock .support-panel { right:12px;left:auto;bottom:calc(128px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 24px);height:min(400px,calc(var(--support-vh,100dvh) - 152px - env(safe-area-inset-bottom))); }
  .support-dock .support-panel { height:min(280px,calc(var(--support-vh,100dvh) - 152px - env(safe-area-inset-bottom))); }
 }
-/* Keep all launchers vertical, including zoomed laptops, landscape and keyboards. */
+/* Keep panels compact on short landscape and zoomed laptop screens. */
 @media(max-height:560px) and (min-width:601px) {
  .support-dock .ev-chat-window,.support-dock .support-panel { left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--support-footprint) + 12px);bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - var(--support-footprint) - 40px);height:min(360px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
  .support-dock .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./EVChatbot.css";
+import { createChatId } from '../utils/chatId';
 
 import { API_URL as NODE_API_URL } from '../utils/config';
 
@@ -82,7 +83,8 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
   const inputRef = useRef(null);
   const catalogContextRef = useRef(null);
   const chatGeneration = useRef(0);
-  const sessionId = useRef(`s_${window.crypto.randomUUID()}`);
+  const sessionId = useRef(null);
+  if (sessionId.current === null) sessionId.current = `s_${createChatId()}`;
 
   useEffect(() => {
     const container = messagesContainerRef.current;
@@ -138,7 +140,7 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
   }, [checkServices, isOpen]);
 
   const clearChat = () => {
-    sessionId.current = `s_${window.crypto.randomUUID()}`;
+    sessionId.current = `s_${createChatId()}`;
     setMessages([firstMessage]);
     catalogContextRef.current = null;
     chatGeneration.current += 1;
@@ -158,7 +160,7 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
     if (!question || loading) return;
 
     const generation = chatGeneration.current;
-    const messageId = window.crypto.randomUUID();
+    const messageId = createChatId();
     const userMessage = {
       id: Date.now(),
       role: "user",
