@@ -68,7 +68,7 @@ test('LAN HTTP loads homepage and sends and resets real chat without secure UUID
   const url=new URL(route.request().url());
   if(url.hostname!=='ev-lan.test')return route.abort();
   if(url.pathname==='/api/chat')requests.push(route.request().postDataJSON());
-  const response=await route.fetch({url:'http://127.0.0.1:5099'+url.pathname+url.search});
+  const response=await route.fetch({url:'http://127.0.0.1:5099'+url.pathname+url.search,headers:{...route.request().headers(),host:url.host}});
   return route.fulfill({response});
  });
  try{

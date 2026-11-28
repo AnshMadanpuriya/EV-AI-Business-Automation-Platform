@@ -4,7 +4,7 @@ const login = async (page, viewer = false) => {
   await page.goto('/login');
   await page.locator('input[type=email]').fill(viewer ? 'browser-viewer@example.com' : 'browser@example.com');
   await page.locator('input[type=password]').fill(viewer ? 'ViewerTest2026!' : 'BrowserTest2026!');
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.locator('form').getByRole('button', { name: /sign in/i }).click();
   await page.waitForURL('**/dashboard');
 };
 
