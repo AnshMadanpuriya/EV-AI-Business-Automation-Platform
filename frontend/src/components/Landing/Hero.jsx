@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
-import { Pause, Play } from 'lucide-react';
 import useCarousel from '../../utils/useCarousel';
 
 export default function Hero() {
@@ -70,9 +69,9 @@ export default function Hero() {
             animate={{ opacity: 1, scale: reduceMotion ? 1 : 1.01, x: 0 }}
             exit={{ opacity: 0 }}
             transition={{
-              opacity: { duration: reduceMotion ? 0 : 0.28 },
-              scale: { duration: reduceMotion ? 0 : 1.5, ease: 'linear' },
-              x: { duration: reduceMotion ? 0 : 1.5, ease: 'linear' },
+              opacity: { duration: 1.05, ease: 'easeInOut' },
+              scale: { duration: reduceMotion ? 0 : 3, ease: 'linear' },
+              x: { duration: reduceMotion ? 0 : 3, ease: 'linear' },
             }}
           />
         </AnimatePresence>
@@ -82,11 +81,13 @@ export default function Hero() {
 
       <motion.div className="premium-hero__content" style={{ y: contentY, opacity: contentOpacity }}>
         <div className="premium-hero__copy">
-          <motion.div key={activeSlide} initial={{opacity:reduceMotion ? 1 : 0}} animate={{opacity:1}} transition={{duration:reduceMotion ? 0 : 0.2}}>
-            <div className="premium-hero__eyebrow"><span />{slide.eyebrow}</div>
-            <h1>{slide.title}</h1>
-            <p>{slide.description}</p>
-          </motion.div>
+          <div className="premium-hero__text-stack">
+            {slides.map((item,index) => <div key={item.image} className={`premium-hero__text-slide ${index === activeSlide ? 'is-active' : ''}`} aria-hidden={index !== activeSlide}>
+              <div className="premium-hero__eyebrow"><span />{item.eyebrow}</div>
+              <h1>{item.title}</h1>
+              <p>{item.description}</p>
+            </div>)}
+          </div>
           <div className="premium-hero__actions">
             <button type="button" onClick={() => scrollTo('ev-explorer')} className="premium-hero__primary">Explore EVs <span>↗</span></button>
             <button type="button" onClick={() => window.dispatchEvent(new Event('ev:open-voice'))} className="premium-hero__secondary">Talk to EVA <span className="premium-hero__pulse" /></button>
@@ -100,7 +101,7 @@ export default function Hero() {
               initial={{ opacity: 0, x: -18 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+              transition={{ duration: reduceMotion ? 0 : 0.9 }}
             >
               <strong>{slide.metric}</strong><span>{slide.metricLabel}</span>
             </motion.div>
@@ -111,7 +112,6 @@ export default function Hero() {
               </button>
             ))}
           </div>
-          <button type="button" className="premium-hero__pause" onClick={carousel.togglePause} aria-label={carousel.paused ? 'Resume slideshow' : 'Pause slideshow'} title={carousel.paused ? 'Resume slideshow' : 'Pause slideshow'}>{carousel.paused ? <Play size={16} /> : <Pause size={16} />}</button>
           <div className="premium-hero__scroll">Scroll to discover <span>↓</span></div>
         </div>
       </motion.div>

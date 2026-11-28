@@ -113,7 +113,7 @@ input[type=number] { -moz-appearance: textfield; }
 .premium-hero__nav button b { color:#9aa7b9; font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
 .premium-hero__nav i { display:block; height:2px; margin-top:8px; background:rgba(255,255,255,.2); position:relative; overflow:hidden; }
 .premium-hero__nav .is-active { color:#fff; }
-.premium-hero__nav .is-active i::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:left; animation:heroProgress 1.5s linear; }
+.premium-hero__nav .is-active i::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:left; animation:heroProgress 3s linear; }
 .premium-hero__scroll span { display:inline-block; margin-left:12px; animation:scrollBounce 1.8s ease-in-out infinite; }
 @keyframes heroProgress { from{transform:scaleX(0)} to{transform:scaleX(1)} }
 @keyframes scrollBounce { 50%{transform:translateY(5px)} }
@@ -290,7 +290,6 @@ section[id] { scroll-margin-top:80px; }
 .premium-hero__copy { position:relative; }
 .premium-hero__nav button { min-height:44px;min-width:0; }
 .premium-hero__nav button b { font-size:10px;letter-spacing:.025em; }
-.premium-hero__pause { min-width:44px;min-height:44px;flex:none;display:grid;place-items:center;border:1px solid #ffffff38;border-radius:50%;background:#09142199;color:white;cursor:pointer; }
 .premium-hero[data-paused="true"] .premium-hero__nav .is-active i::after { animation-play-state:paused; }
 @media(max-width:760px) {
  .premium-hero__footer { gap:10px; }
@@ -299,3 +298,9 @@ section[id] { scroll-margin-top:80px; }
  .premium-hero__nav button b { font-size:9px;letter-spacing:0; }
  .premium-hero__copy { margin-top:26px; }
 }
+
+/* Crossfade text layers in a stable grid so titles and CTA positions do not jump. */
+.premium-hero__text-stack { display:grid; }
+.premium-hero__text-slide { grid-area:1/1;min-width:0;opacity:0;pointer-events:none;transition:opacity .95s ease-in-out; }
+.premium-hero__text-slide.is-active { opacity:1;pointer-events:auto; }
+/* Keep the gentle opacity crossfade; spatial motion is reduced separately. */

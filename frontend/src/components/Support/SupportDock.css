@@ -6,7 +6,6 @@
 .support-dock .whatsapp-smart-chat__icon-wrap { width:100%;height:100%; }
 .support-dock .whatsapp-smart-chat__icon { width:32px;height:32px; }
 .support-voice-launcher { background:linear-gradient(145deg,#1b75e7,#6850d9);box-shadow:0 5px 18px #12358566; }
-.support-label { position:absolute; right:calc(100% + 10px); background:#0d1728; border:1px solid #34435e; color:#dbeafe; padding:4px 8px; border-radius:6px; font:12px Arial,sans-serif; pointer-events:none; }
 .support-dock .ev-chat-window,.support-dock .support-panel { position:fixed; left:auto; right:calc(max(16px,env(safe-area-inset-right)) + var(--support-size) + 12px); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); width:360px; max-width:calc(100vw - 104px); height:min(460px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); box-sizing:border-box; border:1px solid #34435e; border-radius:16px; background:#0d1728; color:white; box-shadow:0 20px 70px #0008; overflow:hidden; display:flex; flex-direction:column; }
 .support-dock .support-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
 .support-panel__header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid #34435e;flex:none; }
@@ -22,17 +21,15 @@
  .support-dock { right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); }
  .support-dock .ev-chat-window,.support-dock .support-panel { right:12px;left:auto;bottom:calc(186px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 24px);height:min(400px,calc(var(--support-vh,100dvh) - 210px - env(safe-area-inset-bottom))); }
  .support-dock .support-panel { height:min(280px,calc(var(--support-vh,100dvh) - 210px - env(safe-area-inset-bottom))); }
- .support-label { display:none; }
 }
-/* Short laptop height and browser zoom must never force full-width panels. */
+/* Keep all launchers vertical, including zoomed laptops, landscape and keyboards. */
 @media(max-height:560px) {
- .support-dock { flex-direction:row; }
- .support-dock .ev-chat-window,.support-dock .support-panel { left:auto;right:12px;bottom:calc(76px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 24px);height:min(360px,calc(var(--support-vh,100dvh) - 92px - env(safe-area-inset-bottom))); }
- .support-dock .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 92px - env(safe-area-inset-bottom))); }
+ .support-dock .ev-chat-window,.support-dock .support-panel { left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--support-size) + 12px);bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 96px);height:min(360px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
+ .support-dock .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
 }
-.support-dock[data-keyboard="true"] { flex-direction:row; }
-.support-dock[data-keyboard="true"] .ev-chat-window,.support-dock[data-keyboard="true"] .support-panel { left:auto;right:12px;bottom:calc(76px + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 24px);height:min(360px,calc(var(--support-vh,100dvh) - 92px)); }
-.support-dock[data-keyboard="true"] .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 92px)); }
+.support-dock[data-keyboard="true"] .ev-chat-window,.support-dock[data-keyboard="true"] .support-panel { left:auto;right:calc(12px + var(--support-size) + 12px);bottom:calc(12px + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 96px);height:min(360px,calc(var(--support-vh,100dvh) - 32px)); }
+.support-dock[data-keyboard="true"] .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px)); }
+.support-dock .whatsapp-smart-chat { background:#25d366;border-color:#ffffff35; }
 .support-dock .ev-chat-window { animation:supportFadeIn .18s ease-out; }
 @keyframes supportFadeIn { from { opacity:0; } to { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .support-dock *, .support-dock *::before { animation:none !important;transition:none !important; } }

@@ -33,6 +33,6 @@
 .eva-voice-error { margin:8px 0 0;padding:8px 10px;border:1px solid #d7a14d44;border-radius:9px;background:#92630a14;color:#ffd595;font-size:12px;line-height:1.5; }
 @keyframes evaRipple { from { transform:scale(.95);opacity:.7; } to { transform:scale(1.4);opacity:0; } }
 @media(max-width:600px) { .support-dock .eva-voice-panel { height:min(320px,calc(var(--support-vh,100dvh) - 210px - env(safe-area-inset-bottom))); } }
-@media(max-height:560px) { .support-dock .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 92px - env(safe-area-inset-bottom))); }.eva-voice-orb { width:52px;height:52px; } }
-.support-dock[data-keyboard=true] .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 92px)); }
+@media(max-height:560px) { .support-dock .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }.eva-voice-orb { width:52px;height:52px; } }
+.support-dock[data-keyboard=true] .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px)); }
 @media(prefers-reduced-motion:reduce) { .eva-voice-orb span { animation:none!important; }.eva-icon-button { transition:none!important; } }

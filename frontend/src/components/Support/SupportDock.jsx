@@ -20,7 +20,7 @@ export default function SupportDock() {
   return <aside className="support-dock" data-keyboard={keyboard} style={viewport} aria-label="Customer support" onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setPanel(null);}}}>
     <EVChatbot open={panel === 'chat'} onOpenChange={open => setPanel(open ? 'chat' : null)} />
     <WhatsAppButton />
-    <button type="button" className="support-launcher support-voice-launcher" aria-label="Open voice assistant" aria-expanded={panel === 'voice'} onClick={() => setPanel(panel === 'voice' ? null : 'voice')} title="Voice assistant"><Mic size={23}/><span className="support-label">Voice</span></button>
+    <button type="button" className="support-launcher support-voice-launcher" aria-label="Open voice assistant" aria-expanded={panel === 'voice'} onClick={() => setPanel(panel === 'voice' ? null : 'voice')}><Mic size={23}/></button>
     {panel === 'voice' && <Suspense fallback={<div className="support-panel" role="status">Loading voice assistant…</div>}><EVVoiceAgent onClose={() => setPanel(null)} /></Suspense>}
   </aside>;
 }

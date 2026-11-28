@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-export default function useCarousel(count, elementRef, interval = 1500) {
+export default function useCarousel(count, elementRef, interval = 3000) {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const [pageVisible, setPageVisible] = useState(!document.hidden);
   const [supportOpen, setSupportOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [revision, setRevision] = useState(0);
   const gesture = useRef(null);
-  const suspended = paused || !onScreen || !pageVisible || supportOpen || dragging;
+  const suspended = !onScreen || !pageVisible || supportOpen || dragging;
   useEffect(() => {
     const visibility = () => setPageVisible(!document.hidden);
     const support = event => setSupportOpen(Boolean(event.detail));
@@ -36,5 +35,5 @@ export default function useCarousel(count, elementRef, interval = 1500) {
     const dx = event.clientX - start.x, dy = event.clientY - start.y;
     if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) select(active + (dx < 0 ? 1 : -1));
   };
-  return { active, paused, suspended, select, togglePause: () => setPaused(value => !value), gestureHandlers: { onPointerDown: pointerDown, onPointerUp: pointerUp, onPointerCancel: () => { gesture.current = null; setDragging(false); } } };
+  return { active, suspended, select, gestureHandlers: { onPointerDown: pointerDown, onPointerUp: pointerUp, onPointerCancel: () => { gesture.current = null; setDragging(false); } } };
 }
