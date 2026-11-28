@@ -125,13 +125,14 @@ test('trusted viewer can read the CRM but cannot manage records', async ({ page 
   await expect(page.getByRole('heading', { name: 'Lead Priority Queue' })).toBeVisible();
   await expect(page.getByRole('button', {name:'Qualify lead',exact:true})).toBeDisabled();
 });
-test('reduced motion disables autoplay and avoids loading dashboard charts on landing', async ({ page }) => {
+test('reduced motion preserves requested slide rotation without loading dashboard charts', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const requests = [];
   page.on('request', request => requests.push(request.url()));
   await page.goto('/');
-  const title = await page.getByRole('heading', { level: 1 }).textContent();
-  await page.waitForTimeout(6800);
-  expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe(title);
+  const active = page.locator('.premium-hero__nav [aria-current="true"]');
+  const initial = await active.getAttribute('aria-label');
+  await expect.poll(() => active.getAttribute('aria-label'), {timeout:5000}).not.toBe(initial);
+  await expect(page.getByRole('button', {name:'Talk to EVA'})).toHaveCount(1);
   expect(requests.some(url => url.includes('/DashboardPage-'))).toBe(false);
 });

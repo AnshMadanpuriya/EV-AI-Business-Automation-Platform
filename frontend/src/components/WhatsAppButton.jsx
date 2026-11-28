@@ -2,7 +2,7 @@ import React from 'react';
 
 import './WhatsAppButton.css';
 
-const WHATSAPP_NUMBER = (import.meta.env.REACT_APP_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+import { WHATSAPP_NUMBER } from '../utils/config';
 const SMART_MESSAGE = [
   'Namaste TataEV team! 👋',
   'I am visiting your EV AI website and would like help choosing an electric vehicle.',

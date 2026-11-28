@@ -27,3 +27,5 @@ test('switching from unstarted voice back to chat handles synchronous SDK cleanu
  expect(container.querySelector('[aria-label="EV chat assistant"]')).not.toBeNull();expect(container.querySelector('[aria-label="Voice assistant"]')).toBeNull();
  expect(voiceMocks.end).toHaveBeenCalled();
 });
+
+test('hero voice action opens the panel and WhatsApp remains immediately above the matching mic launcher',async()=>{await act(async()=>root.render(<SupportDock/>));const link=container.querySelector('[aria-label="Chat with TataEV on WhatsApp"]');const mic=container.querySelector('[aria-label="Open voice assistant"]');expect(link.href).toContain('https://wa.me/12025550123');expect(link.nextElementSibling).toBe(mic);await act(async()=>window.dispatchEvent(new Event('ev:open-voice')));await act(async()=>{await vi.dynamicImportSettled();});expect(container.querySelector('[aria-label="Voice assistant"]')).not.toBeNull();});
