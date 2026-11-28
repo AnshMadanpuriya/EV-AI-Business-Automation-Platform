@@ -301,6 +301,17 @@ section[id] { scroll-margin-top:80px; }
 
 /* Crossfade text layers in a stable grid so titles and CTA positions do not jump. */
 .premium-hero__text-stack { display:grid; }
-.premium-hero__text-slide { grid-area:1/1;min-width:0;opacity:0;pointer-events:none;transition:opacity .95s ease-in-out; }
+.premium-hero__text-slide { grid-area:1/1;min-width:0;opacity:0;pointer-events:none;transition:opacity 1.15s ease-in-out; }
 .premium-hero__text-slide.is-active { opacity:1;pointer-events:auto; }
 /* Keep the gentle opacity crossfade; spatial motion is reduced separately. */
+
+/* Eyebrow, title and description each ease in instead of changing as one hard cut. */
+.premium-hero__text-slide>.premium-hero__eyebrow,
+.premium-hero__text-slide>h1,
+.premium-hero__text-slide>p { opacity:0;transform:translateY(10px);transition:opacity .95s ease-in-out,transform 1.15s cubic-bezier(.22,1,.36,1); }
+.premium-hero__text-slide.is-active>.premium-hero__eyebrow { opacity:1;transform:translateY(0);transition-delay:.08s; }
+.premium-hero__text-slide.is-active>h1 { opacity:1;transform:translateY(0);transition-delay:.16s; }
+.premium-hero__text-slide.is-active>p { opacity:1;transform:translateY(0);transition-delay:.24s; }
+@media(prefers-reduced-motion:reduce) {
+ .premium-hero__text-slide>.premium-hero__eyebrow,.premium-hero__text-slide>h1,.premium-hero__text-slide>p { transform:none!important;transition-property:opacity; }
+}

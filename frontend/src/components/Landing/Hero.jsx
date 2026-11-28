@@ -98,10 +98,10 @@ export default function Hero() {
           <motion.div
               key={`${slide.metric}-${slide.metricLabel}`}
               className="premium-hero__metric"
-              initial={{ opacity: 0, x: -18 }}
+              initial={{ opacity: 0, x: reduceMotion ? 0 : -12 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.9 }}
+              transition={{ duration: 1.1, ease: 'easeInOut' }}
             >
               <strong>{slide.metric}</strong><span>{slide.metricLabel}</span>
             </motion.div>
