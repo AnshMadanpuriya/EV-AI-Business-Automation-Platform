@@ -6,8 +6,8 @@
   "scripts": {
     "frontend": "cd frontend && npm start",
     "backend": "npm --prefix backend run dev",
-    "rag:start": "python -m uvicorn app:app --app-dir rag-service --reload --port 8000",
-    "rag:ingest": "python rag-service/ingest.py",
+    "rag:start": "python -X utf8 -m uvicorn app:app --app-dir rag-service --reload --port 8000",
+    "rag:ingest": "python -X utf8 rag-service/ingest.py",
     "setup:node": "npm ci && npm --prefix backend ci && npm --prefix frontend ci",
     "setup:rag": "python -m pip install -r rag-service/requirements.txt",
     "dev": "concurrently -n BACKEND,FRONTEND \"npm --prefix backend run dev\" \"npm --prefix frontend start\"",

@@ -33,7 +33,7 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('₹', answer)
 
     def test_shared_conversation_regressions(self):
-        fixtures = json.loads((Path(__file__).parent.parent / 'shared' / 'ev-chat-cases.json').read_text())
+        fixtures = json.loads((Path(__file__).parent.parent / 'shared' / 'ev-chat-cases.json').read_text(encoding='utf-8'))
         for entry in fixtures:
             with self.subTest(question=entry['question']):
                 knowledge = reference_knowledge(entry['question'], entry.get('history'))

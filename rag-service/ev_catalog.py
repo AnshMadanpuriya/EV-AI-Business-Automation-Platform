@@ -43,7 +43,7 @@ def identify(question, history=None):
     return brands, vehicles
 
 
-FAST_RULES = json.loads((Path(__file__).resolve().parent.parent / 'shared' / 'ev-fast-answer.json').read_text())
+FAST_RULES = json.loads((Path(__file__).resolve().parent.parent / 'shared' / 'ev-fast-answer.json').read_text(encoding='utf-8'))
 
 
 def can_answer_from_catalog(question, brands, vehicles):

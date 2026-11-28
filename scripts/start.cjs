@@ -13,7 +13,7 @@ function pythonCandidates(base=root,platform=process.platform,env=process.env){
 }
 function readyPython(){
  const code="import importlib.util as u; import sys; sys.exit(0 if all(u.find_spec(x) for x in ['uvicorn','fastapi','dotenv','langchain_chroma','langchain_mistralai']) else 1)";
- return pythonCandidates().find(item=>{const result=spawnSync(item.command,[...item.args,'-c',code],{cwd:root,stdio:'ignore',timeout:10000});return !result.error&&result.status===0;});
+ return pythonCandidates().find(item=>{const result=spawnSync(item.command,[...item.args,'-X','utf8','-c',code],{cwd:root,stdio:'ignore',timeout:10000});return !result.error&&result.status===0;});
 }
 async function startLocalRag({env=process.env,url,probe,findPython=readyPython,launch=spawn}={}){
  const target=localRagTarget(url);
@@ -22,8 +22,8 @@ async function startLocalRag({env=process.env,url,probe,findPython=readyPython,l
  if (health.reachable){console.log(`Python assistant already running (${health.mode}).`);return null;}
  const python=findPython();
  if (!python){console.warn('Python RAG not started: required packages were not found in your Python environment.');console.warn('Activate your existing .venv, run: python -m pip install -r rag-service/requirements.txt, then npm start.');return null;}
- const child=launch(python.command,[...python.args,'-m','uvicorn','app:app','--app-dir',path.join(root,'rag-service'),'--host','127.0.0.1','--port',target.port||'80'],{cwd:root,stdio:'inherit',env:{...process.env,...env}});
- console.log(`Starting existing Python RAG service at ${url}. Your rag_chain.py and env files are preserved.`);
+ const child=launch(python.command,[...python.args,'-X','utf8','-m','uvicorn','app:app','--app-dir',path.join(root,'rag-service'),'--host','127.0.0.1','--port',target.port||'80'],{cwd:root,stdio:'inherit',env:{...process.env,...env,PYTHONUTF8:'1'}});
+ console.log(`Launching Python RAG service at ${url}. Your rag_chain.py and env files are preserved.`);
  return child;
 }
 async function main(){
@@ -37,4 +37,4 @@ async function main(){
  try {const rag=await startLocalRag({url:ragUrl(),probe:ragHealth});if(stopping)rag?.kill();else track(rag,'Python RAG');}catch{console.warn('Python RAG startup failed. Run npm run rag:start to see the Python error.');}
 }
 if(require.main===module)void main().catch(()=>{console.error('Startup failed. Review Node and Python configuration.');process.exitCode=1;});
-module.exports={localRagTarget,startLocalRag};
+module.exports={localRagTarget,startLocalRag,readyPython};

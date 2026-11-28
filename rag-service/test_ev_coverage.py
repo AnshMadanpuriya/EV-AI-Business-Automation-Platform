@@ -11,7 +11,7 @@ from index_paths import active_index, new_index, publish_index
 
 class CoverageTests(unittest.TestCase):
     def test_requested_names_have_exactly_one_match(self):
-        names=json.loads((Path(__file__).parent.parent/'shared/ev-requested-models.json').read_text())
+        names=json.loads((Path(__file__).parent.parent/'shared/ev-requested-models.json').read_text(encoding='utf-8'))
         for name in names:
             with self.subTest(name=name):
                 self.assertEqual(len(identify('give data of '+name)[1]),1)

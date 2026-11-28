@@ -2,7 +2,7 @@
 import json
 import re
 from pathlib import Path
-RULES = json.loads((Path(__file__).parent.parent/'shared/ev-advice.json').read_text())
+RULES = json.loads((Path(__file__).parent.parent/'shared/ev-advice.json').read_text(encoding='utf-8'))
 
 def record_id(v):
     return v['make']+'|'+v['model']
