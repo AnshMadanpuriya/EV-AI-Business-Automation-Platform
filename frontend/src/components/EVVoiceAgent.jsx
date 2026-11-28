@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ConversationProvider, useConversation } from '@elevenlabs/react';
-const AGENT_ID = import.meta.env.REACT_APP_ELEVENLABS_AGENT_ID || '';
+import { VOICE_AGENT_ID as AGENT_ID } from '../utils/config';
 function VoiceSession({ onClose }) {
   const [error, setError] = useState('');
   const [messages, setMessages] = useState([]);

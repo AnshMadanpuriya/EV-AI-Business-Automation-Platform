@@ -1,3 +1,4 @@
+import { VOICE_AGENT_ID } from '../utils/config';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -492,7 +493,7 @@ function VoiceAgentSection() {
         <AnimatedSection className="voice-showcase__header">
           <div className="voice-showcase__badge">
             <span />
-            {import.meta.env.REACT_APP_ELEVENLABS_AGENT_ID ? 'Voice AI · Configured' : 'Voice assistant · Preview'}
+            {VOICE_AGENT_ID ? 'Voice AI · Configured' : 'Voice assistant · Preview'}
           </div>
           <h2>
             Talk to our AI Agent —{' '}
@@ -523,7 +524,7 @@ function VoiceAgentSection() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, background: '#00FF88', borderRadius: '50%', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-                <span style={{ fontSize: 10, color: '#00FF88' }}>{import.meta.env.REACT_APP_ELEVENLABS_AGENT_ID ? 'Configured' : 'Preview'}</span>
+                <span style={{ fontSize: 10, color: '#00FF88' }}>{VOICE_AGENT_ID ? 'Configured' : 'Preview'}</span>
               </div>
             </div>
             <div style={{ padding: 20, background: '#080C14', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -532,7 +533,7 @@ function VoiceAgentSection() {
                   <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(255,107,0,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
                 ))}
               </div>
-              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>{import.meta.env.REACT_APP_ELEVENLABS_AGENT_ID ? 'Use “Start a call” in the bottom-right corner' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
+              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>{VOICE_AGENT_ID ? 'Open the microphone button, then choose “Start call”' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
             </div>
           </motion.div>
 

@@ -1,0 +1,2 @@
+import {resolveVoiceAgentId,LEGACY_VOICE_AGENT_ID} from './config';
+test('original public voice agent survives absent or blank configuration, with explicit override and disable',()=>{expect(resolveVoiceAgentId(undefined)).toBe(LEGACY_VOICE_AGENT_ID);expect(resolveVoiceAgentId('')).toBe(LEGACY_VOICE_AGENT_ID);expect(resolveVoiceAgentId('agent_custom')).toBe('agent_custom');expect(resolveVoiceAgentId('agent_custom','false')).toBe('');});

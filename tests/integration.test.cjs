@@ -171,3 +171,14 @@ test('server RAG answer is recorded for the same dashboard and Sheets pipeline',
    const event=await require('../backend/models/ChatSheetEvent').findOne({sessionId:'rag-sheet-integration'});assert.equal(event.answer,result.body.response);assert.equal(event.status,'queued');
  } finally {delete process.env.RAG_SERVICE_URL;await new Promise(resolve=>rag.close(resolve));}
 });
+
+test('configured Python assistant receives charging and model-list questions before the Node fast fallback',async()=>{
+ const http=require('node:http');let requests=0;const rag=http.createServer((req,res)=>{res.setHeader('Content-Type','application/json');if(req.url==='/health'){res.end(JSON.stringify({ready:true,mode:'rag'}));return;}requests++;res.end(JSON.stringify({answer:'Previously configured Python RAG answer',mode:'rag',sources:['fixture.txt']}));});
+ await new Promise(resolve=>rag.listen(0,'127.0.0.1',resolve));process.env.RAG_SERVICE_URL=`http://127.0.0.1:${rag.address().port}`;
+ try {
+  const health=await request('/api/assistant/status');assert.equal(health.body.rag.ready,true);assert.equal(health.body.rag.mode,'rag');
+  for(const message of ['How do I charge an EV?','list Tata EV models']){const result=await request('/api/chat',{method:'POST',data:{message}});assert.equal(result.status,200);assert.equal(result.body.response,'Previously configured Python RAG answer');}
+  assert.equal(requests,2);
+  const catalog=await request('/api/chat',{method:'POST',data:{message:'How do I charge an EV?',catalogOnly:true}});assert.equal(catalog.status,200);assert.equal(requests,2);
+ } finally {delete process.env.RAG_SERVICE_URL;await new Promise(resolve=>rag.close(resolve));}
+});

@@ -15,7 +15,7 @@
     "signup:enable": "node backend/scripts/enableSignup.js",
     "test": "npm --prefix backend test",
     "verify": "npm run check:source && npm test && npm run test:frontend && npm run test:integration && npm run test:workflow && npm run build",
-    "start": "node backend/server.js",
+    "start": "node scripts/start.cjs",
     "build": "npm --prefix frontend run build",
     "setup": "node scripts/configure.cjs",
     "doctor": "node scripts/doctor.cjs",
@@ -29,7 +29,7 @@
     "accounts:setup": "node scripts/setup-accounts.cjs",
     "maintain": "node scripts/maintain.cjs",
     "check:sheets": "node scripts/check-sheets.cjs",
-    "test:workflow": "node --test tests/maintenance.test.cjs"
+    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs"
   },
   "keywords": [],
   "author": "",

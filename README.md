@@ -19,7 +19,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:5000`. For development, `npm run dev` starts Vite on port 3000 and the API on port 5000. Public registration creates customer accounts (`user`), never staff/admin; set `ALLOW_PUBLIC_REGISTRATION=false` to close signup. Customer accounts cannot read dealership CRM data. Owner creation never overwrites an existing owner.
+Open `http://localhost:5000`. `npm start` also reuses or starts the local Python RAG service when its existing Python environment is ready; it preserves your Python chain and env files. For development, `npm run dev` starts Vite on port 3000 and the API on port 5000. Public registration creates customer accounts (`user`), never staff/admin; set `ALLOW_PUBLIC_REGISTRATION=false` to close signup. Customer accounts cannot read dealership CRM data. Owner creation never overwrites an existing owner.
 
 ## Phone testing
 
@@ -71,3 +71,5 @@ npm run maintain -- --accounts --publish --start
 ```
 
 This installs locked dependencies, preserves env files, runs checks, builds a same-origin frontend, creates missing local accounts, publishes eligible changed source to a new GitHub branch using your existing Git authentication, and starts the application. It stops on test/auth/conflict failures. It never force-pushes. Omit `--publish` to run without GitHub.
+
+See [compact assistant hotfix](docs/COMPACT_ASSISTANT_HOTFIX.md) for the latest panel and RAG compatibility changes.

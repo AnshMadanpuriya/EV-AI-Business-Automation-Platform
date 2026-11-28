@@ -18,7 +18,7 @@ const Lead = require('./models/Lead');
 const Booking = require('./models/Booking');
 const ChatSession = require('./models/ChatSession');
 const ChatSheetEvent = require('./models/ChatSheetEvent');
-const { askRag, ragUrl } = require('./services/ragGateway');
+const { askRag, ragUrl, ragHealth } = require('./services/ragGateway');
 const { startChatSheetWorker } = require('./services/chatSheetWorker');
 const Subscription = require('./models/Subscription');
 const PaymentWebhookEvent = require('./models/PaymentWebhookEvent');
@@ -136,7 +136,7 @@ async function connectDatabase() {
 }
 
 app.use('/api', (req, res, next) => {
-  const databaseOptional = ['/health', '/ready', '/chat'].includes(req.path)
+  const databaseOptional = ['/health', '/ready', '/chat', '/assistant/status'].includes(req.path)
     || req.path.startsWith('/ev/')
     || (req.method === 'GET' && req.path === '/payments/plans');
   if (databaseOptional || (mongoose.connection.readyState === 1 && app.locals.indexesReady)) return next();
@@ -1062,11 +1062,11 @@ app.post('/api/chat', async (req, res) => {
       );
     }
 
-    const knowledge = await retrieveKnowledge(question, sanitizeChatHistory(history), { referenceOnly: req.body.catalogOnly === true, catalogContext: req.body.catalog_context });
+    const ragResult = req.body.catalogOnly === true ? null : await askRag({ message: question, history: sanitizeChatHistory(history), catalog_context: req.body.catalog_context });
+    const knowledge = await retrieveKnowledge(question, sanitizeChatHistory(history), { referenceOnly: Boolean(ragResult) || req.body.catalogOnly === true, catalogContext: req.body.catalog_context });
     let response;
     let mode = 'catalog';
 
-    const ragResult = req.body.catalogOnly === true || knowledge.fast_answer || knowledge.intent?.kind === 'list' ? null : await askRag({ message: question, history: sanitizeChatHistory(history), catalog_context: req.body.catalog_context });
     const useRecommendationModel = knowledge.intent?.kind === 'recommendation' && knowledge.intent.budget_inr == null && MISTRAL_API_KEY && req.body.catalogOnly !== true;
     if (ragResult) { response = ragResult.answer; mode = ragResult.mode || 'rag'; }
     else if ((knowledge.fast_answer && !useRecommendationModel) || knowledge.intent?.kind === 'list') {
@@ -1568,6 +1568,11 @@ app.post('/api/payments/webhook', async (req, res) => {
 app.get('/api/ready', (req, res) => {
   const ready = mongoose.connection.readyState === 1 && app.locals.indexesReady;
   res.status(ready ? 200 : 503).json({ success: ready, database: ready ? 'Connected' : 'Unavailable', requestId: req.requestId });
+});
+
+app.get('/api/assistant/status', async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  res.json({success:true,rag:await ragHealth()});
 });
 
 app.get('/api/health', (req, res) => {

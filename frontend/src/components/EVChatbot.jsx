@@ -76,6 +76,7 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
   const [loading, setLoading] = useState(false);
   const [service, setService] = useState("checking");
   const [syncState, setSyncState] = useState(null);
+  const [ragStatus, setRagStatus] = useState(null);
 
   const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
@@ -122,7 +123,12 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
     };
 
     const nodeHealth = await readHealth(`${NODE_API_URL}/health`);
-    if (nodeHealth) { setService('fallback'); return; }
+    if (nodeHealth) {
+      const status = await readHealth(`${NODE_API_URL}/assistant/status`);
+      setRagStatus(status?.rag || null);
+      setService(status?.rag?.ready && status.rag.mode === 'rag' ? 'rag' : status?.rag?.ready && status.rag.mode === 'mistral' ? 'mistral' : 'fallback');
+      return;
+    }
 
     setService("offline");
   }, []);
@@ -279,7 +285,7 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
                   <span className="ev-status-dot" />
                   {service === "rag" && "RAG Assistant Online"}
                   {service === "mistral" && "Mistral Assistant Online"}
-                  {service === "fallback" && "Local EV Assistant Online"}
+                  {service === "fallback" && (ragStatus?.configured && !ragStatus.reachable ? "Local assistant · Python RAG offline" : "Local EV Assistant Online")}
                   {service === "live" && "EV sources retrieved"}
                   {service === "checking" && "Checking AI service..."}
                   {service === "offline" && "AI service offline"}

@@ -17,7 +17,7 @@ async function send(text){await act(async()=>Simulate.change(container.querySele
 test('server-gateway chat retains model context, renders safe source links and resets with new chat',async()=>{
   const requests=[];
   global.fetch=vi.fn(async(url,options)=>{
-    if(url.endsWith('/health'))return {ok:true,json:async()=>({ready:true,mode:'catalog'})};
+    if(url.endsWith('/health')||url.endsWith('/assistant/status'))return {ok:true,json:async()=>({ready:true,mode:'catalog'})};
     const body=JSON.parse(options.body);requests.push({url,body});
     if(body.message==='more names'&&url.includes(':8000'))return {ok:false,status:503,json:async()=>({detail:'temporary failure'})};
     return {ok:true,json:async()=>({answer:'**TVS Orbiter**\n[Manufacturer source](https://www.tvsmotor.com/electric-scooters/tvs-orbiter)\n[bad](javascript:alert)',response:'**TVS Orbiter**\n[Manufacturer source](https://www.tvsmotor.com/electric-scooters/tvs-orbiter)\n[bad](javascript:alert)',mode:'catalog',catalog_context:firstContext})};
@@ -37,7 +37,7 @@ test('server-gateway chat retains model context, renders safe source links and r
 
 test('an in-flight old reply cannot restore cleared conversation context',async()=>{
   let release;
-  global.fetch=vi.fn(async(url)=>url.endsWith('/health')?{ok:true,json:async()=>({ready:true,mode:'catalog'})}:new Promise(resolve=>{release=resolve;}));
+  global.fetch=vi.fn(async(url)=>(url.endsWith('/health')||url.endsWith('/assistant/status'))?{ok:true,json:async()=>({ready:true,mode:'catalog'})}:new Promise(resolve=>{release=resolve;}));
   await open();await send('old question');
   await act(async()=>container.querySelector('[aria-label="New chat and retry connection"]').click());
   await act(async()=>release({ok:true,json:async()=>({answer:'STALE ANSWER',mode:'catalog',catalog_context:firstContext})}));

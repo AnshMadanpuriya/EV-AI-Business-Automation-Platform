@@ -1,12 +1,14 @@
+> Updated panel/RAG/voice compatibility: see [COMPACT_ASSISTANT_HOTFIX.md](COMPACT_ASSISTANT_HOTFIX.md).
+
 # Support and access update — 28 November 2026
 
 ## What changed
 
 The WhatsApp, chat and voice controls share one responsive support dock. Chat and voice have mutually exclusive panels. Touch targets are at least 44px; panels fit narrow phones and short landscape screens. Keyboard-aware sizing and reduced-motion styles are included. The voice SDK is loaded only when the voice panel opens; its 668kB minified chunk remains a performance cost on first use.
 
-The official ElevenLabs React SDK runs inside our contained panel. Opening it does not request the microphone or start a paid call. Start call requires HTTPS or localhost and a configured public agent. Closing an unstarted call handles the SDK's synchronous cleanup return without crashing the page. WebRTC is selected explicitly.
+The official ElevenLabs React SDK runs inside our contained panel. Opening it does not request the microphone or start a paid call. Start call requires HTTPS or localhost and a public agent. The original project agent is restored by default; an environment variable can override or explicitly disable it. Closing an unstarted call handles the SDK's synchronous cleanup return without crashing the page. WebRTC is selected explicitly.
 
-Browser chat now goes through `/api/chat`. Node uses the configured Python RAG for eligible questions with the existing local catalogue/Mistral fallback, and saves the resulting answer to the dashboard history and MongoDB Sheets outbox. Message IDs make repeat delivery idempotent. The UI reports saved/queued/unavailable rather than claiming that a configured provider delivered a message.
+Browser chat now goes through `/api/chat`. Node tries the original local or configured Python RAG first for all normal questions with the existing local catalogue/Mistral fallback, and saves the resulting answer to the dashboard history and MongoDB Sheets outbox. Message IDs make repeat delivery idempotent. The UI reports saved/queued/unavailable rather than claiming that a configured provider delivered a message.
 
 A separate `ChatMessages` worksheet keeps customer messages away from booking columns. RAW writes prevent formulas in customer text. A leased worker retries failed writes with backoff; stable event IDs are checked before appending after ambiguous delivery failures. Do not rename/delete/reorder rows during worker writes, and do not run independent writers against this tab.
 
