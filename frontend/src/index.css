@@ -247,3 +247,37 @@ input[type=number] { -moz-appearance: textfield; }
     linear-gradient(90deg, rgba(0,102,255,0.05) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* Usable navigation and forms at phone widths, including the on-screen keyboard. */
+.landing-menu-toggle { display:none; background:#0d1422; color:white; border:1px solid #1a2540; border-radius:8px; min-width:44px; min-height:44px; }
+.landing-mobile-menu { display:none; padding:12px 24px; background:#0d1422; border-bottom:1px solid #1a2540; }
+.landing-mobile-menu button { display:block; width:100%; text-align:left; color:#e8edf5; padding:12px 0; background:none; border:0; text-transform:capitalize; }
+:focus-visible { outline:2px solid #00d4ff !important; outline-offset:3px; }
+button, a, input, textarea, select { touch-action:manipulation; }
+section[id] { scroll-margin-top:80px; }
+@media (max-width:900px) {
+  .landing-nav-links { display:none !important; }
+  .landing-menu-toggle,.landing-mobile-menu { display:block; }
+}
+@media (max-width:600px) {
+  .contact-form-grid,.booking-form-grid { grid-template-columns:minmax(0,1fr) !important; }
+  input,textarea,select { font-size:16px !important; min-width:0; }
+  .ev-chat-footer textarea { font-size:16px; }
+  .premium-hero__scroll { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+@media (max-width:1023px) {
+  .conversation-layout { height:auto !important; min-height:0 !important; }
+  .conversation-layout > div { min-width:0; max-height:70dvh; }
+  .conversation-layout .text-sm { overflow-wrap:anywhere; }
+}
+/* Grid children must shrink to the viewport; slide-in animation stays inside its section. */
+#calculator { overflow:clip; }
+#calculator > div > div > div { min-width:0; }
+.voice-showcase__layout > *, .contact-form-grid > *, .booking-form-grid > * { min-width:0; }
+@media (max-width:600px) {
+  .feature-showcase__orb,.how-showcase__orb,.voice-showcase__halo { display:none; }
+  #calculator { padding-inline:18px !important; }
+}

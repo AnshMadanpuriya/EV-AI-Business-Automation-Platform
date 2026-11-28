@@ -1,0 +1,36 @@
+.support-dock { --support-size:56px; --support-gap:12px; position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); display:flex; flex-direction:column; align-items:center; gap:var(--support-gap); z-index:1000; }
+.support-dock .ev-chatbot-root { position:static; }
+.support-dock .ev-chat-launcher,.support-dock .whatsapp-smart-chat,.support-launcher { position:relative; inset:auto; display:grid; place-items:center; width:var(--support-size); min-width:var(--support-size); height:var(--support-size); min-height:var(--support-size); flex:none; padding:7px; border:1px solid #547190; border-radius:50%; color:white; cursor:pointer; animation:none; box-sizing:border-box; }
+.support-dock .whatsapp-smart-chat { z-index:auto; transform:none; }
+.support-dock .whatsapp-smart-chat::before { display:none; }
+.support-dock .whatsapp-smart-chat__icon-wrap { width:100%;height:100%; }
+.support-dock .whatsapp-smart-chat__icon { width:36px;height:36px; }
+.support-voice-launcher { background:#803900; font-size:25px; }
+.support-label { position:absolute; right:calc(100% + 10px); background:#0d1728; border:1px solid #34435e; color:#dbeafe; padding:4px 8px; border-radius:6px; font:12px Arial,sans-serif; pointer-events:none; }
+.support-dock .ev-chat-window,.support-panel { position:fixed; left:auto; right:calc(max(16px,env(safe-area-inset-right)) + var(--support-size) + 16px); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); width:min(400px,calc(100vw - 104px)); height:min(640px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); max-width:calc(100vw - 24px); border:1px solid #34435e; border-radius:18px; background:#0d1728; color:white; box-shadow:0 20px 70px #0008; overflow:hidden; display:flex; flex-direction:column; }
+.support-panel__header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #34435e; }
+.support-panel__header button,.support-panel button { min-height:44px;min-width:44px; }
+.support-panel__body { padding:16px;overflow:auto;flex:1;min-height:0;font-size:16px;line-height:1.55; }
+.support-panel__actions { display:flex;flex-wrap:wrap;gap:12px;margin-block:16px; }
+.support-panel__actions button { background:#0066ff;color:white;border:0;border-radius:10px;padding:10px 18px; }
+.support-panel__actions button:disabled { opacity:.45;cursor:not-allowed; }
+.support-dock .ev-header-button,.support-dock .ev-send-button { width:44px;height:44px;flex:none; }
+.support-dock .ev-chat-footer textarea { font-size:16px;min-width:0; }
+.support-dock .ev-chat-messages { overscroll-behavior:contain; }
+@media(max-width:600px) {
+ .support-dock { --support-size:52px; --support-gap:10px;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); }
+ .support-dock .ev-chat-window,.support-panel { right:12px;left:12px;bottom:calc(198px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:auto;height:min(560px,calc(var(--support-vh,100dvh) - 222px - env(safe-area-inset-bottom)));max-width:none; }
+ .support-label { display:none; }
+}
+@media(max-height:560px) {
+ .support-dock { flex-direction:row; --support-size:48px; }
+ .support-dock .ev-chat-window,.support-panel { left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:auto;height:calc(var(--support-vh,100dvh) - 88px - env(safe-area-inset-bottom));max-width:none; }
+}
+
+.support-dock[data-keyboard="true"] { flex-direction:row; }
+.support-dock[data-keyboard="true"] .ev-chat-window,.support-dock[data-keyboard="true"] .support-panel { left:12px;right:12px;bottom:calc(76px + var(--support-keyboard-offset,0px));width:auto;max-width:none;height:calc(var(--support-vh,100dvh) - 92px); }
+
+/* Opacity keeps entry animation clear of the dock in short viewports. */
+.support-dock .ev-chat-window { animation:supportFadeIn .18s ease-out; }
+@keyframes supportFadeIn { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .support-dock *, .support-dock *::before { animation:none !important;transition:none !important; } }
