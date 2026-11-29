@@ -725,7 +725,7 @@ export default function ChargingStations() {
         <details className="charging-data-note">
           <summary>About station data &amp; reliability</summary>
           <p>
-            Data:{" "}
+            Saved directory:{" "}
             <a
               href="https://openchargemap.org"
               target="_blank"

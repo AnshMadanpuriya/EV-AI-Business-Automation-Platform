@@ -300,6 +300,9 @@ test("no-key route serves real saved stations in the showroom UI without provide
   await page.screenshot({ path: info.outputPath("real-directory-mobile.png") });
   await page.getByRole("button", { name: "List", exact: true }).click();
   await expect(page.locator(".charging-station-card")).toBeVisible();
+  expect(
+    (await page.locator(".charging-workspace").boundingBox()).height,
+  ).toBeLessThan(220);
   await page.screenshot({
     path: info.outputPath("real-directory-mobile-list.png"),
   });

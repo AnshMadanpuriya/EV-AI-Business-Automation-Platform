@@ -342,3 +342,17 @@ test("a valid empty provider search is not replaced by old stations", async () =
   assert.equal(result.dataMode, "provider");
   assert.deepEqual(result.stations, []);
 });
+
+test("unknown provider labels are explicit unreported values", () => {
+  const station = normaliseStation(
+    row({
+      OperatorInfo: { Title: "(Unknown Operator)" },
+      Connections: [
+        { ConnectionType: { Title: "Unknown" }, PowerKW: 1.100000023841858 },
+      ],
+    }),
+  );
+  assert.equal(station.operator, null);
+  assert.equal(station.connections[0].label, "Connector not reported");
+  assert.equal(station.connections[0].powerKw, 1.1);
+});

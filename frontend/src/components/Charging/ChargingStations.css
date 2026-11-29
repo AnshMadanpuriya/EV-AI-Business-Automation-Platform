@@ -976,3 +976,16 @@
     scroll-behavior: auto !important;
   }
 }
+/* A short mobile result list should not leave an empty map-sized box. */
+@media (max-width: 600px) {
+  .charging-workspace.is-list {
+    height: auto;
+    max-height: 300px;
+    min-height: 150px;
+  }
+  .charging-workspace.is-list .charging-list {
+    height: auto;
+    max-height: 298px;
+    min-height: 148px;
+  }
+}

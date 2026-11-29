@@ -89,8 +89,11 @@ function normaliseStation(raw) {
   const connections = (Array.isArray(raw.Connections) ? raw.Connections : [])
     .slice(0, 30)
     .map((c, index) => {
+      const connectorTitle = text(c.ConnectionType?.Title, 100);
       const label =
-        text(c.ConnectionType?.Title, 100) || "Connector not reported";
+        !connectorTitle || /^(unknown|not set)$/i.test(connectorTitle)
+          ? "Connector not reported"
+          : connectorTitle;
       const mode =
         c.CurrentTypeID === 30 ||
         /\bDC\b|direct/i.test(c.CurrentType?.Title || "")
@@ -131,7 +134,11 @@ function normaliseStation(raw) {
       .map((v) => text(v, 120))
       .filter(Boolean)
       .join(", "),
-    operator: text(raw.OperatorInfo?.Title, 120) || null,
+    operator: /^\(?(unknown|unknown operator)\)?$/i.test(
+      text(raw.OperatorInfo?.Title, 120),
+    )
+      ? null
+      : text(raw.OperatorInfo?.Title, 120) || null,
     website:
       externalUrl(raw.OperatorInfo?.WebsiteURL) || externalUrl(a.RelatedURL),
     phone: text(a.ContactTelephone1, 60) || null,
@@ -245,15 +252,13 @@ function createChargingService({
         stale: providerUnavailable,
         liveAvailability: false,
         truncated: nearby.length > 100,
-        stations: nearby
-          .slice(0, 100)
-          .map((s) => ({
-            ...s,
-            distanceKm: Math.round(s.distanceKm * 10) / 10,
-            provider: saved.source,
-            license: saved.license,
-            licenseUrl: saved.licenseUrl,
-          })),
+        stations: nearby.slice(0, 100).map((s) => ({
+          ...s,
+          distanceKm: Math.round(s.distanceKm * 10) / 10,
+          provider: saved.source,
+          license: saved.license,
+          licenseUrl: saved.licenseUrl,
+        })),
         notice: providerUnavailable
           ? "Provider refresh unavailable. Showing the saved directory; confirm current conditions with the operator."
           : "Saved station directory. Coverage may be incomplete; confirm current conditions with the operator.",
