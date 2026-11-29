@@ -77,9 +77,6 @@ export function filterStations(stations, filters) {
 export function directionsUrl(station) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${station.lat},${station.lon}`)}&travelmode=driving`;
 }
-export function embeddedUrl(point) {
-  return `https://map.openchargemap.io/?mode=embedded&latitude=${encodeURIComponent(point.lat)}&longitude=${encodeURIComponent(point.lon)}&zoom=12`;
-}
 export function displayDate(value) {
   if (!value) return "Not reported";
   const date = new Date(value);

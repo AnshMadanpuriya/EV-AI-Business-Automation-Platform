@@ -79,7 +79,7 @@ app.use(helmet({
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'https:'],
     'connect-src': ["'self'", ...allowedOrigins, ...(process.env.CLIENT_CONNECT_ORIGINS || '').split(',').filter(Boolean), 'https://api.razorpay.com', 'https://*.elevenlabs.io', 'wss://*.elevenlabs.io'],
-    'frame-src': ["'self'", 'https://map.openchargemap.io', 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
+    'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
     'upgrade-insecure-requests': process.env.NODE_ENV === 'production' ? [] : null,
   } },
 }));

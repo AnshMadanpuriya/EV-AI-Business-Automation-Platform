@@ -14,6 +14,8 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
     const instance = L.map(node.current, {
       zoomControl: true,
       scrollWheelZoom: false,
+      // Tile maps remain usable on phones without WebGL/GPU support.
+      preferCanvas: false,
     }).setView([point.lat, point.lon], 12);
     map.current = instance;
     instance.attributionControl.setPosition("bottomleft");
@@ -46,15 +48,27 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
         referrerPolicy: "strict-origin-when-cross-origin",
       },
     ).addTo(instance);
-    tiles.on("tileerror", () => setTileError(true));
+    let failedTiles = 0;
+    tiles.on("loading", () => {
+      failedTiles = 0;
+    });
+    tiles.on("tileerror", () => {
+      failedTiles++;
+    });
+    tiles.on("load", () => setTileError(failedTiles > 0));
     const observer =
       typeof ResizeObserver === "function"
         ? new ResizeObserver(() => {
-            if (!node.current?.clientWidth || !node.current?.clientHeight) return;
+            if (!node.current?.clientWidth || !node.current?.clientHeight)
+              return;
             instance.invalidateSize({ animate: false });
             const current = viewRef.current;
-            const target = current.stations.find(s => s.id === current.selectedId) || current.point;
-            instance.setView([target.lat, target.lon], instance.getZoom(), { animate: false });
+            const target =
+              current.stations.find((s) => s.id === current.selectedId) ||
+              current.point;
+            instance.setView([target.lat, target.lon], instance.getZoom(), {
+              animate: false,
+            });
           })
         : null;
     observer?.observe(node.current);
@@ -68,6 +82,23 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
   useEffect(() => {
     map.current?.setView([point.lat, point.lon], 12, { animate: false });
   }, [point.lat, point.lon]);
+  useEffect(() => {
+    if (
+      !map.current ||
+      !node.current?.clientWidth ||
+      !node.current?.clientHeight
+    )
+      return;
+    if (stations.length) {
+      const bounds = L.latLngBounds(stations.map((s) => [s.lat, s.lon]));
+      bounds.extend([point.lat, point.lon]);
+      map.current.fitBounds(bounds, {
+        padding: [35, 35],
+        maxZoom: 14,
+        animate: false,
+      });
+    }
+  }, [stations, point.lat, point.lon]);
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
@@ -99,7 +130,8 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
     if (
       marker &&
       map.current &&
-      node.current?.clientWidth && node.current?.clientHeight &&
+      node.current?.clientWidth &&
+      node.current?.clientHeight &&
       !map.current.getBounds().contains(marker.getLatLng())
     )
       map.current.panTo(marker.getLatLng(), { animate: false });
@@ -114,8 +146,7 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
       />
       {tileError && (
         <p className="charging-tile-error" role="status">
-          Map tiles could not load. Station details and directions below still
-          work.
+          Some map tiles could not load. Station list and directions still work.
         </p>
       )}
     </div>

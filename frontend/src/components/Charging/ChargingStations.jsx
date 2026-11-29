@@ -11,29 +11,23 @@ import {
   Navigation,
   Search,
   Zap,
-  ArrowUpRight,
   RefreshCw,
-  ShieldCheck,
   Plug,
+  SlidersHorizontal,
   Info,
+  ExternalLink,
 } from "lucide-react";
 import API from "../../utils/api";
 import ChargingEstimator from "./ChargingEstimator";
 import {
   displayDate,
   directionsUrl,
-  embeddedUrl,
   filterStations,
   matchingConnections,
 } from "./chargingMath";
 import "./ChargingStations.css";
 const ChargingMap = lazy(() => import("./ChargingMap"));
 const INITIAL = { name: "Indore", lat: 22.7196, lon: 75.8577 };
-const STATUS = {
-  "reported-operational": "Reported operational",
-  "reported-unavailable": "Reported unavailable",
-  unknown: "Operating status not reported",
-};
 const EMPTY_FILTERS = {
   connector: "",
   mode: "",
@@ -41,111 +35,111 @@ const EMPTY_FILTERS = {
   operator: "",
   hideUnavailable: false,
 };
+const STATUS = {
+  "reported-operational": "Reported operational",
+  "reported-unavailable": "Reported unavailable",
+  unknown: "Status not reported",
+};
 function StationDetails({ station, connection, onConnectionChange }) {
   return (
     <article className="charging-detail" aria-label="Selected station details">
-      <div className="charging-detail-heading">
-        <span className="charging-small-label">STATION DETAILS</span>
-        <a href={station.sourceUrl} target="_blank" rel="noopener noreferrer">
-          Source record <ArrowUpRight size={14} />
-        </a>
-      </div>
-      <h3>{station.name}</h3>
-      <p>{station.address || "Address not reported"}</p>
-      <div className="charging-detail-actions">
-        <a
-          className="charging-primary"
-          href={directionsUrl(station)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Navigation size={16} /> Get directions
-        </a>
-        {station.website && (
-          <a
-            className="charging-secondary"
-            href={station.website}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Operator website <ArrowUpRight size={15} />
-          </a>
-        )}
-      </div>
-      <dl className="charging-facts">
-        <div>
-          <dt>Operator</dt>
-          <dd>{station.operator || "Not reported"}</dd>
-        </div>
-        <div>
-          <dt>Charge points</dt>
-          <dd>
-            {station.points ? `${station.points} reported` : "Not reported"}
-          </dd>
-        </div>
-        <div>
-          <dt>Opening hours</dt>
-          <dd>{station.hours || "Confirm with operator"}</dd>
-        </div>
-        <div>
-          <dt>Access</dt>
-          <dd>{station.access || "Confirm with operator"}</dd>
-        </div>
-      </dl>
-      {station.connections.length > 0 ? (
-        <label className="charging-connection-select">
-          Connector for time estimate
-          <select
-            aria-label="Connector for time estimate" value={connection?.id || ""}
-            onChange={(e) => onConnectionChange(e.target.value)}
-          >
-            {station.connections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label} ·{" "}
-                {c.powerKw ? `${c.powerKw} kW` : "Power not reported"}
-                {c.mode ? ` · ${c.mode}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <p>
-          No connector specifications reported. Confirm compatibility before
-          travelling.
+      <div className="charging-detail-main">
+        <span className="charging-small-label">SELECTED STATION</span>
+        <h3>{station.name}</h3>
+        <p className="charging-address">
+          <MapPin size={15} />
+          {station.address || "Address not reported"}
         </p>
-      )}
-      {station.tariff && (
-        <p>
-          <strong>Tariff reported by source:</strong> {station.tariff}
-        </p>
-      )}
-      {station.accessNotes && <p>{station.accessNotes}</p>}
-      <div className="charging-evidence">
-        <ShieldCheck size={19} />
-        <div>
-          <strong>{STATUS[station.status] || STATUS.unknown}</strong>
-          <p>
-            Live free/busy slots and measured uptime are not supplied. Reported
-            operation is not a guarantee of availability.
+        <div className="charging-card-tags">
+          <span>
+            <Plug size={14} />
+            {station.operator || "Network not reported"}
+          </span>
+          <span>
+            {station.points
+              ? `${station.points} charge point${station.points === 1 ? "" : "s"}`
+              : "Point count not reported"}
+          </span>
+        </div>
+        {station.connections.length ? (
+          <label className="charging-connection-select">
+            Connector for time estimate
+            <select
+              aria-label="Connector for time estimate"
+              value={connection?.id || ""}
+              onChange={(e) => onConnectionChange(e.target.value)}
+            >
+              {station.connections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label} ·{" "}
+                  {c.powerKw ? `${c.powerKw} kW` : "Power not reported"}
+                  {c.mode ? ` · ${c.mode}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="charging-muted">
+            No connector specifications reported. Confirm compatibility before
+            travelling.
           </p>
-          <small>
-            Source verification: {displayDate(station.lastVerifiedAt)} · Record
-            update: {displayDate(station.lastUpdatedAt)}
-          </small>
-        </div>
+        )}
       </div>
-      <p className="charging-attribution">
-        Data: {station.provider}. {station.license}{" "}
-        {station.licenseUrl && (
+      <div className="charging-detail-meta">
+        <span className={`charging-status ${station.status}`}>
+          {STATUS[station.status] || STATUS.unknown}
+        </span>
+        <dl className="charging-facts">
+          <div>
+            <dt>Opening hours</dt>
+            <dd>{station.hours || "Confirm with operator"}</dd>
+          </div>
+          <div>
+            <dt>Tariff</dt>
+            <dd>{station.tariff || "Not reported"}</dd>
+          </div>
+          <div>
+            <dt>Access</dt>
+            <dd>{station.access || "Confirm with operator"}</dd>
+          </div>
+          <div>
+            <dt>Source verification</dt>
+            <dd>{displayDate(station.lastVerifiedAt)}</dd>
+          </div>
+        </dl>
+        {station.accessNotes && (
+          <p className="charging-muted">{station.accessNotes}</p>
+        )}
+        <div className="charging-detail-actions">
           <a
-            href={station.licenseUrl}
+            className="charging-primary"
+            href={directionsUrl(station)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Provider terms
+            <Navigation size={16} />
+            Get directions
           </a>
-        )}
-      </p>
+          {station.website && (
+            <a
+              className="charging-secondary"
+              href={station.website}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Operator website <ExternalLink size={14} />
+            </a>
+          )}
+          <a
+            className="charging-source-link"
+            href={station.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Source record <ExternalLink size={13} />
+          </a>
+        </div>
+      </div>
     </article>
   );
 }
@@ -154,8 +148,8 @@ export default function ChargingStations() {
     searchController = useRef(null),
     searchRevision = useRef(0);
   const [ready, setReady] = useState(false),
-    [config, setConfig] = useState(null),
-    [point, setPoint] = useState(INITIAL),
+    [config, setConfig] = useState(null);
+  const [point, setPoint] = useState(INITIAL),
     [query, setQuery] = useState("Indore"),
     [radius, setRadius] = useState("20");
   const [locations, setLocations] = useState([]),
@@ -165,25 +159,12 @@ export default function ChargingStations() {
   const [data, setData] = useState(null),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
-    [retry, setRetry] = useState(0),
-    [providerMode, setProviderMode] = useState(false);
+    [retry, setRetry] = useState(0);
   const [filters, setFilters] = useState(EMPTY_FILTERS),
     [selectedId, setSelectedId] = useState(null),
     [connectionId, setConnectionId] = useState(null),
     [mobileView, setMobileView] = useState("map");
-  const native = config?.mode === "native" && !providerMode;
-  const [canEmbed, setCanEmbed] = useState(null);
   useEffect(() => {
-    if (!config || native) return;
-    try {
-      const canvas = document.createElement('canvas');
-      const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
-      setCanEmbed(Boolean(context));
-      context?.getExtension?.('WEBGL_lose_context')?.loseContext();
-    } catch { setCanEmbed(false); }
-  }, [config, native]);
-  useEffect(() => {
-    const el = section.current;
     if (typeof IntersectionObserver !== "function") {
       setReady(true);
       return;
@@ -197,7 +178,7 @@ export default function ChargingStations() {
       },
       { rootMargin: "250px" },
     );
-    observer.observe(el);
+    observer.observe(section.current);
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
@@ -205,17 +186,15 @@ export default function ChargingStations() {
     const controller = new AbortController();
     API.get("/charging/config", { signal: controller.signal })
       .then(({ data }) => {
-        if (controller.signal.aborted) return;
-        setConfig(data);
+        if (!controller.signal.aborted) setConfig(data);
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setConfig({ mode: "embedded", cities: [] });
+        if (!controller.signal.aborted) setConfig({ cities: [] });
       });
     return () => controller.abort();
   }, [ready]);
   useEffect(() => {
-    if (!ready || !native) return;
+    if (!ready) return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -228,24 +207,23 @@ export default function ChargingStations() {
     })
       .then(({ data }) => {
         if (controller.signal.aborted) return;
-        if (data.mode === "embedded") {
-          setProviderMode(true);
-          return;
-        }
+        if (!Array.isArray(data.stations) || data.mode !== "native")
+          throw Error("Please update the server and restart the project.");
         setData(data);
       })
       .catch((err) => {
         if (!controller.signal.aborted)
           setError(
             err.response?.data?.message ||
-              "Station details could not load. Retry or use the provider map.",
+              err.message ||
+              "Station details could not load. Please retry.",
           );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [ready, native, point.lat, point.lon, radius, retry]);
+  }, [ready, point.lat, point.lon, radius, retry]);
   useEffect(
     () => () => {
       searchRevision.current++;
@@ -273,6 +251,7 @@ export default function ChargingStations() {
       ].sort(),
     [data],
   );
+  const activeFilters = Object.values(filters).filter(Boolean).length;
   function chooseLocation(location) {
     searchRevision.current++;
     searchController.current?.abort();
@@ -381,7 +360,7 @@ export default function ChargingStations() {
     setSelectedId(id);
     setConnectionId(null);
   };
-  const mapUrl = embeddedUrl(point);
+  const nearbyUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`EV charging stations near ${point.lat},${point.lon}`)}`;
   return (
     <section
       id="charging-stations"
@@ -390,103 +369,58 @@ export default function ChargingStations() {
       aria-labelledby="charging-title"
     >
       <div className="charging-inner">
-        <div className="charging-section-heading">
+        <header className="charging-section-heading">
           <div>
             <span className="charging-eyebrow">
-              <Plug size={16} /> CHARGE WITH CONFIDENCE
+              <Zap size={15} /> INDIA CHARGING GUIDE
             </span>
-            <h2 id="charging-title">
-              Your next charge.
-              <br />
-              <em>Closer than you think.</em>
-            </h2>
+            <h2 id="charging-title">Find your next charge.</h2>
             <p>
-              Find charging locations across India, check the details and plan
-              your next stop.
+              A clear view of nearby stations, connectors and charging power.
             </p>
           </div>
           <span className="charging-source-badge">
-            <span /> Open Charge Map directory
+            <MapPin size={15} /> India station directory
           </span>
-        </div>
-        <form className="charging-search" onSubmit={search}>
-          <label className="charging-search-input">
-            <Search size={19} />
-            <span className="charging-sr-only">City or PIN code</span>
-            <input
-              aria-label="City or PIN code"
-              list="charging-cities"
-              maxLength={100}
-              value={query}
-              onChange={editQuery}
-              placeholder="Search an Indian city or PIN code"
-              required
-            />
-            <datalist id="charging-cities">
-              {(config?.cities || []).map((c) => (
-                <option key={c.name} value={c.name} />
-              ))}
-            </datalist>
-          </label>
-          <button
-            className="charging-primary"
-            type="submit"
-            disabled={searching}
-          >
-            {searching ? "Searching…" : "Find chargers"} <Search size={16} />
-          </button>
-          <button
-            className="charging-secondary"
-            type="button"
-            disabled={locating}
-            onClick={locate}
-          >
-            <Navigation size={16} />
-            {locating ? "Locating…" : "Near me"}
-          </button>
-        </form>
-        <div className="charging-city-row">
-          <span>Explore</span>
-          {(config?.cities?.slice(0, 6) || []).map((city) => (
+        </header>
+        <div className="charging-shell">
+          <form className="charging-search" onSubmit={search}>
+            <label className="charging-search-input">
+              <Search size={18} />
+              <span className="charging-sr-only">City or PIN code</span>
+              <input
+                aria-label="City or PIN code"
+                list="charging-cities"
+                maxLength={100}
+                value={query}
+                onChange={editQuery}
+                placeholder="City or six-digit PIN code"
+                required
+              />
+              <datalist id="charging-cities">
+                {(config?.cities || []).map((c) => (
+                  <option key={c.name} value={c.name} />
+                ))}
+              </datalist>
+            </label>
             <button
-              key={city.name}
-              type="button"
-              className={point.name === city.name ? "is-active" : ""}
-              onClick={() => chooseLocation(city)}
+              className="charging-primary"
+              type="submit"
+              disabled={searching}
             >
-              {city.name}
+              {searching ? "Searching…" : "Find chargers"}
             </button>
-          ))}
-        </div>
-        {searchError && (
-          <p className="charging-error" role="alert">
-            {searchError}
-          </p>
-        )}
-        {locations.length > 0 && (
-          <div
-            className="charging-location-results"
-            aria-label="Choose a location"
-          >
-            {locations.map((loc, index) => (
-              <button
-                type="button"
-                key={index}
-                onClick={() => chooseLocation(loc)}
-              >
-                <MapPin size={15} />
-                {loc.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {native && (
-          <div
-            className="charging-filters"
-            aria-label="Charging station filters"
-          >
-            <label>
-              Radius
+            <button
+              className="charging-secondary"
+              type="button"
+              disabled={locating}
+              onClick={locate}
+            >
+              <Navigation size={16} />
+              {locating ? "Locating…" : "Near me"}
+            </button>
+            <label className="charging-radius">
+              <span className="charging-sr-only">Search radius</span>
               <select
                 aria-label="Search radius"
                 value={radius}
@@ -494,177 +428,222 @@ export default function ChargingStations() {
               >
                 {[5, 10, 20, 50].map((k) => (
                   <option key={k} value={k}>
-                    {k} km
+                    {k} km radius
                   </option>
                 ))}
               </select>
             </label>
-            <label>
-              Connector
-              <select
-                aria-label="Connector" value={filters.connector}
-                onChange={changeFilter("connector")}
+          </form>
+          <div className="charging-city-row">
+            <span>Explore</span>
+            {(config?.cities?.slice(0, 6) || []).map((city) => (
+              <button
+                key={city.name}
+                type="button"
+                className={point.name === city.name ? "is-active" : ""}
+                onClick={() => chooseLocation(city)}
               >
-                <option value="">Any connector</option>
-                {["CCS2", "Type 2", "CHAdeMO", "Other"].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Charging type
-              <select aria-label="Charging type" value={filters.mode} onChange={changeFilter("mode")}>
-                <option value="">AC + DC</option>
-                <option>AC</option>
-                <option>DC</option>
-              </select>
-            </label>
-            <label>
-              Power
-              <select aria-label="Power" value={filters.minKw} onChange={changeFilter("minKw")}>
-                <option value="">Any power</option>
-                <option value="22">22 kW+</option>
-                <option value="50">50 kW+</option>
-                <option value="100">100 kW+</option>
-              </select>
-            </label>
-            <label>
-              Network
-              <select
-                aria-label="Network" value={filters.operator}
-                onChange={changeFilter("operator")}
-              >
-                <option value="">Any network</option>
-                {operators.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </label>
-            <label className="charging-checkbox">
-              <input
-                type="checkbox"
-                checked={filters.hideUnavailable}
-                onChange={changeFilter("hideUnavailable")}
-              />{" "}
-              Hide reported unavailable
-            </label>
+                {city.name}
+              </button>
+            ))}
           </div>
-        )}
-        <div className="charging-workspace-heading">
-          <div>
-            <h3>
-              <MapPin size={17} />
-              {point.name}
-            </h3>
-            <p>
-              {native
-                ? loading
-                  ? "Loading station directory…"
-                  : `${stations.length} station${stations.length === 1 ? "" : "s"} within ${radius} km · straight-line distance`
-                : "Explore stations and open a marker for provider details"}
+          {searchError && (
+            <p className="charging-error" role="alert">
+              {searchError}
             </p>
-          </div>
-          {config?.mode === 'native' && providerMode && <button type="button" className="charging-secondary" onClick={() => { setProviderMode(false); setRetry(r => r + 1); }}>Try station list</button>}
-          {native && (
+          )}
+          {locations.length > 0 && (
+            <div
+              className="charging-location-results"
+              aria-label="Choose a location"
+            >
+              {locations.map((loc, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  onClick={() => chooseLocation(loc)}
+                >
+                  <MapPin size={15} />
+                  {loc.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <details className="charging-filter-drawer">
+            <summary>
+              <SlidersHorizontal size={15} />
+              Connector &amp; power filters
+              {activeFilters > 0 && <span>{activeFilters} active</span>}
+            </summary>
+            <div
+              className="charging-filters"
+              aria-label="Charging station filters"
+            >
+              <label>
+                Connector
+                <select
+                  aria-label="Connector"
+                  value={filters.connector}
+                  onChange={changeFilter("connector")}
+                >
+                  <option value="">Any connector</option>
+                  {["CCS2", "Type 2", "CHAdeMO", "Other"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Charging type
+                <select
+                  aria-label="Charging type"
+                  value={filters.mode}
+                  onChange={changeFilter("mode")}
+                >
+                  <option value="">AC + DC</option>
+                  <option>AC</option>
+                  <option>DC</option>
+                </select>
+              </label>
+              <label>
+                Power
+                <select
+                  aria-label="Power"
+                  value={filters.minKw}
+                  onChange={changeFilter("minKw")}
+                >
+                  <option value="">Any power</option>
+                  <option value="22">22 kW+</option>
+                  <option value="50">50 kW+</option>
+                  <option value="100">100 kW+</option>
+                </select>
+              </label>
+              <label>
+                Network
+                <select
+                  aria-label="Network"
+                  value={filters.operator}
+                  onChange={changeFilter("operator")}
+                >
+                  <option value="">Any network</option>
+                  {operators.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="charging-checkbox">
+                <input
+                  type="checkbox"
+                  checked={filters.hideUnavailable}
+                  onChange={changeFilter("hideUnavailable")}
+                />
+                Hide reported unavailable
+              </label>
+              <button
+                type="button"
+                className="charging-text-button"
+                onClick={() => setFilters(EMPTY_FILTERS)}
+              >
+                Reset filters
+              </button>
+            </div>
+          </details>
+          <div className="charging-workspace-heading">
+            <div>
+              <h3>
+                <MapPin size={16} />
+                {point.name}
+              </h3>
+              <p role="status">
+                {loading
+                  ? "Loading station directory…"
+                  : `${stations.length} station${stations.length === 1 ? "" : "s"} within ${radius} km`}
+              </p>
+            </div>
             <div
               className="charging-view-toggle"
               role="group"
               aria-label="Charging view"
             >
-              <button
-                type="button"
-                aria-pressed={mobileView === "map"}
-                onClick={() => setMobileView("map")}
-              >
-                Map
-              </button>
-              <button
-                type="button"
-                aria-pressed={mobileView === "list"}
-                onClick={() => setMobileView("list")}
-              >
-                List
-              </button>
+              {["map", "list"].map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={mobileView === view}
+                  onClick={() => setMobileView(view)}
+                >
+                  {view === "map" ? "Map" : "List"}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-        {data?.stale && (
-          <p className="charging-notice" role="status">
-            {data.notice} Saved {displayDate(data.fetchedAt)}.
-          </p>
-        )}
-        {error && (
-          <div className="charging-notice" role="alert">
-            <p>{error}</p>
-            <button
-              className="charging-secondary"
-              type="button"
-              onClick={() => { setProviderMode(false); setRetry((r) => r + 1); }}
-            >
-              <RefreshCw size={15} /> Retry station list
-            </button>
-            <button
-              className="charging-secondary"
-              type="button"
-              onClick={() => { setProviderMode(true); setError(""); }}
-            >
-              Use provider map
-            </button>
           </div>
-        )}
-        <div
-          className={`charging-workspace ${native ? "is-native" : "is-embedded"}`}
-          data-mobile-view={mobileView}
-        >
-          {native && (
+          <div
+            className={`charging-workspace is-${mobileView}`}
+            aria-busy={loading}
+          >
             <div
               className="charging-list"
-              aria-label="Charging station results"
-              aria-busy={loading}
+              aria-label="Nearby charging stations"
             >
-              {loading ? (
-                <p role="status">Fetching station details…</p>
-              ) : !stations.length ? (
+              {loading || !ready ? (
+                <div className="charging-empty" role="status">
+                  <RefreshCw size={22} />
+                  <strong>Finding nearby stations…</strong>
+                </div>
+              ) : error ? (
                 <div className="charging-empty">
-                  <Plug size={27} />
-                  <h4>No matching stations reported</h4>
-                  <p>
-                    Try a wider radius or reset filters. An empty directory
-                    result does not mean there are no chargers in the area.
+                  <Info size={22} />
+                  <p className="charging-error" role="alert">
+                    {error}
                   </p>
                   <button
-                    className="charging-secondary"
                     type="button"
+                    className="charging-primary"
+                    onClick={() => setRetry((r) => r + 1)}
+                  >
+                    Retry station list
+                  </button>
+                  <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
+                    Search stations in Maps
+                  </a>
+                </div>
+              ) : !stations.length ? (
+                <div className="charging-empty">
+                  <MapPin size={24} />
+                  <strong>No matching stations reported</strong>
+                  <p>
+                    Coverage is incomplete. Try a wider radius or reset your
+                    filters.
+                  </p>
+                  <button
+                    type="button"
+                    className="charging-secondary"
                     onClick={() => setFilters(EMPTY_FILTERS)}
                   >
                     Reset filters
                   </button>
+                  <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
+                    Search stations in Maps
+                  </a>
                 </div>
               ) : (
                 stations.map((station, index) => {
-                  const powers = matchingConnections(station, filters)
-                      .map((c) => c.powerKw)
-                      .filter(Boolean),
-                    maxPower = powers.length ? Math.max(...powers) : null;
+                  const powers = station.connections.map((c) => c.powerKw || 0),
+                    maxPower = Math.max(0, ...powers);
                   return (
                     <button
-                      className={`charging-station-card ${selected?.id === station.id ? "is-selected" : ""}`}
-                      type="button"
                       key={station.id}
-                      onClick={() => pick(station.id)}
+                      type="button"
+                      className={`charging-station-card ${selected?.id === station.id ? "is-selected" : ""}`}
                       aria-pressed={selected?.id === station.id}
+                      onClick={() => pick(station.id)}
                     >
                       <span className="charging-card-top">
                         <span className="charging-card-number">
                           {index + 1}
                         </span>
-                        <span>
-                          {Number.isFinite(station.distanceKm)
-                            ? `${station.distanceKm} km away`
-                            : "Distance unavailable"}
-                        </span>
+                        <strong>{station.name}</strong>
+                        <small>{station.distanceKm} km</small>
                       </span>
-                      <strong>{station.name}</strong>
                       <span className="charging-card-address">
                         {station.address || "Address not reported"}
                       </span>
@@ -676,7 +655,8 @@ export default function ChargingStations() {
                             : "Power not reported"}
                         </span>
                         <span>
-                          {station.operator || "Network not reported"}
+                          {station.connections[0]?.label ||
+                            "Connector not reported"}
                         </span>
                       </span>
                       <span className={`charging-status ${station.status}`}>
@@ -687,15 +667,7 @@ export default function ChargingStations() {
                 })
               )}
             </div>
-          )}
-          <div className="charging-map-panel">
-            {!ready || !config ? (
-              <div className="charging-map-placeholder" role="status">
-                {ready
-                  ? "Loading charging map…"
-                  : "Charging map loads when this section is in view."}
-              </div>
-            ) : native ? (
+            <div className="charging-map-panel">
               <Suspense
                 fallback={
                   <div className="charging-map-placeholder" role="status">
@@ -703,114 +675,86 @@ export default function ChargingStations() {
                   </div>
                 }
               >
-                <ChargingMap
-                  point={point}
-                  stations={stations}
-                  selectedId={selected?.id}
-                  onSelect={pick}
-                />
+                {ready ? (
+                  <ChargingMap
+                    point={point}
+                    stations={stations}
+                    selectedId={selected?.id}
+                    onSelect={pick}
+                  />
+                ) : (
+                  <div className="charging-map-placeholder">
+                    Map loads when this section is in view.
+                  </div>
+                )}
               </Suspense>
-            ) : canEmbed === null ? (
-              <div className="charging-map-placeholder" role="status">Checking map support…</div>
-            ) : !canEmbed ? (
-              <div className="charging-map-placeholder charging-provider-unavailable" role="status">
-                <div><MapPin size={30}/><h4>Interactive map unavailable in this browser</h4>
-                <p>This provider map needs WebGL. You can still search stations in Maps and use the charging-time planner below.</p>
-                <a className="charging-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`EV charging stations near ${point.lat},${point.lon}`)}`} target="_blank" rel="noopener noreferrer">Search stations in Maps <ArrowUpRight size={16}/></a></div>
-              </div>
-            ) : (
-              <iframe
-                key={mapUrl}
-                title="Open Charge Map charging stations in India"
-                src={mapUrl}
-                loading="lazy"
-                allow="geolocation"
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            )}
-            <div className="charging-map-caption">
-              <span>
-                {native
-                  ? "Use + / − to zoom · select a pin or station"
-                  : "Station markers and details supplied by Open Charge Map"}
-              </span>
-              <a
-                href={mapUrl.replace("mode=embedded&", "")}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open full map <ArrowUpRight size={14} />
-              </a>
             </div>
           </div>
-        </div>
-        <div className="charging-information-grid">
-          {native && selected ? (
+          <div className="charging-map-caption">
+            <span>Tap a pin or station · distances are straight-line</span>
+            <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
+              Open in Maps <ExternalLink size={12} />
+            </a>
+          </div>
+          <div className="charging-directory-status">
+            <Info size={15} />
+            <span>
+              {data?.dataMode === "snapshot"
+                ? `Saved directory · ${displayDate(data.snapshotAt)}`
+                : data?.fetchedAt
+                  ? `Directory fetched · ${displayDate(data.fetchedAt)}`
+                  : "Station directory"}
+              <span className="charging-status-separator"> · </span>Free/busy
+              status is not live.
+            </span>
+          </div>
+          {data?.notice && (
+            <p className="charging-notice" role="status">
+              {data.notice}
+            </p>
+          )}
+          {selected && (
             <StationDetails
               station={selected}
               connection={connection}
               onConnectionChange={setConnectionId}
             />
-          ) : (
-            <article className="charging-guide">
-              <span className="charging-small-label">BEFORE YOU PLUG IN</span>
-              <h3>
-                A little planning.
-                <br />A smoother journey.
-              </h3>
-              <div>
-                <Plug size={20} />
-                <p>
-                  <strong>Match your connector.</strong> Check your vehicle’s
-                  plug and supported AC/DC power.
-                </p>
-              </div>
-              <div>
-                <ShieldCheck size={20} />
-                <p>
-                  <strong>Check the operator.</strong> Confirm access, tariff
-                  and working condition on the station’s source record or
-                  operator website.
-                </p>
-              </div>
-              <div>
-                <Info size={20} />
-                <p>
-                  <strong>Directory information, not live occupancy.</strong> A
-                  station on the map may be busy or temporarily unavailable.
-                </p>
-              </div>
-              <a
-                href={mapUrl.replace("mode=embedded&", "")}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Browse station details <ArrowUpRight size={16} />
-              </a>
-            </article>
           )}
-          <ChargingEstimator connection={native ? connection : null} />
+          <ChargingEstimator connection={connection} />
         </div>
-        <p className="charging-footer-note">
-          Station data:{" "}
-          <a
-            href="https://openchargemap.org"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open Charge Map
-          </a>{" "}
-          and its credited providers.{" "}
-          {data?.fetchedAt
-            ? `Directory fetched ${displayDate(data.fetchedAt)}. `
-            : ""}
-          Location search © OpenStreetMap contributors. Coverage and reported
-          details vary. Missing hours, tariffs or uptime are shown as
-          unreported; contact the operator for current conditions.
-          {data?.truncated
-            ? " Results are limited to 100 nearby records; narrow the search radius."
-            : ""}
-        </p>
+        <details className="charging-data-note">
+          <summary>About station data &amp; reliability</summary>
+          <p>
+            Data:{" "}
+            <a
+              href="https://openchargemap.org"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Charge Map contributors
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              CC BY 4.0
+            </a>
+            . India selection and fields adapted for this finder.{" "}
+            {data?.dataMode === "snapshot"
+              ? `This is a saved export from ${displayDate(data.snapshotAt)}, not a current network feed. `
+              : ""}
+            Live free/busy slots and measured uptime are not supplied. Confirm
+            the connector, tariff, hours and working condition with the operator
+            before travelling.{" "}
+            {selected?.provider &&
+              `Selected record: ${selected.provider}. ${selected.license} `}
+            {data?.truncated &&
+              "Results limited to 100 records; narrow the radius. "}
+            Location search © OpenStreetMap contributors.
+          </p>
+        </details>
       </div>
     </section>
   );

@@ -2,7 +2,6 @@ import {
   estimateCharge,
   filterStations,
   matchingConnections,
-  embeddedUrl,
   directionsUrl,
 } from "./chargingMath";
 test("time uses battery energy and the smaller of charger and vehicle power", () => {
@@ -79,9 +78,6 @@ test("connector mode and power must match the same connection, not another conne
   ).toEqual([]);
 });
 test("map and directions use encoded numeric coordinates", () => {
-  expect(embeddedUrl({ lat: 22.7, lon: 75.8 })).toContain(
-    "latitude=22.7&longitude=75.8",
-  );
   expect(directionsUrl({ lat: 22.7, lon: 75.8 })).toContain(
     "destination=22.7%2C75.8",
   );

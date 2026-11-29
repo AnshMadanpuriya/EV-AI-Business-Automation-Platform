@@ -1,7 +1,7 @@
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'browser-test-secret-that-is-only-used-for-local-tests';
 process.env.ALLOW_PUBLIC_REGISTRATION = 'false';
-for (const key of ['MISTRAL_API_KEY','EV_API_KEY','N8N_AUTOMATION_WEBHOOK_URL','N8N_BOOKING_WEBHOOK_URL','N8N_LEAD_WEBHOOK_URL','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET']) process.env[key] = '';
+for (const key of ['OPENCHARGEMAP_API_KEY','MISTRAL_API_KEY','EV_API_KEY','N8N_AUTOMATION_WEBHOOK_URL','N8N_BOOKING_WEBHOOK_URL','N8N_LEAD_WEBHOOK_URL','RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET']) process.env[key] = '';
 const mongoose = require('../backend/node_modules/mongoose');
 (async () => {
   const db = await require('./test-db.cjs')();

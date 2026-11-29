@@ -32,7 +32,7 @@ const station = {
 let root, container;
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({});
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({});
   vi.stubGlobal("IntersectionObserver", undefined);
   container = document.createElement("div");
   document.body.append(container);
@@ -82,22 +82,32 @@ test("station source, unknown hours and actual reported power render without a f
 });
 test("power and connector filters share a connection and empty results stay honest", async () => {
   await render();
-  await change(".charging-filters label:nth-child(2) select", "Type 2");
-  await change(".charging-filters label:nth-child(4) select", "50");
+  await change('select[aria-label="Connector"]', "Type 2");
+  await change('select[aria-label="Power"]', "50");
   expect(container.textContent).toContain("No matching stations reported");
   expect(container.querySelector(".charging-station-card")).toBeNull();
 });
-test("missing key uses official embedded map with usable planning controls", async () => {
-  API.get.mockResolvedValue({ data: { mode: "embedded", cities: [] } });
+test("saved directory uses the native map and clearly dates its information", async () => {
+  API.get.mockImplementation(async (path) => ({
+    data:
+      path === "/charging/config"
+        ? { mode: "native", cities: [] }
+        : {
+            mode: "native",
+            dataMode: "snapshot",
+            snapshotAt: "2026-04-22T10:59:34Z",
+            stations: [station],
+          },
+  }));
   await render();
-  expect(container.querySelector("iframe").src).toContain(
-    "https://map.openchargemap.io/?mode=embedded",
-  );
-  expect(container.querySelector(".charging-filters")).toBeNull();
-  expect(container.textContent).toContain("Plan your charging time");
-  expect(container.textContent).not.toContain("Choose a platform plan");
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(
+    container.querySelector('[aria-label="Charging station map"]'),
+  ).not.toBeNull();
+  expect(container.textContent).toContain("Saved directory · 22 Apr 2026");
+  expect(container.querySelector(".charging-estimator").open).toBe(false);
 });
-test("provider failure offers retry and real provider map instead of invented stations", async () => {
+test("provider failure offers retry without loading a vendor app", async () => {
   API.get.mockImplementation(async (path) => {
     if (path === "/charging/stations")
       throw { response: { data: { message: "Station provider unavailable" } } };
@@ -106,12 +116,14 @@ test("provider failure offers retry and real provider map instead of invented st
   await render();
   expect(container.textContent).toContain("Station provider unavailable");
   expect(container.querySelector(".charging-station-card")).toBeNull();
+  API.get.mockResolvedValue({ data: { mode: "native", stations: [station] } });
   await act(async () =>
     [...container.querySelectorAll("button")]
-      .find((b) => b.textContent === "Use provider map")
+      .find((b) => b.textContent === "Retry station list")
       .click(),
   );
-  expect(container.querySelector("iframe")).not.toBeNull();
+  expect(container.querySelector(".charging-station-card")).not.toBeNull();
+  expect(container.querySelector("iframe")).toBeNull();
 });
 test("LAN HTTP geolocation failure leaves city search and the map usable", async () => {
   vi.stubGlobal("isSecureContext", false);
@@ -139,7 +151,7 @@ test("an aborted old location search cannot replace a later selection", async ()
       data:
         path === "/charging/config"
           ? {
-              mode: "embedded",
+              mode: "native",
               cities: [{ name: "Delhi", lat: 28.6139, lon: 77.209 }],
             }
           : { stations: [] },
@@ -156,16 +168,18 @@ test("an aborted old location search cannot replace a later selection", async ()
       data: { locations: [{ name: "Old result", lat: 22, lon: 75 }] },
     }),
   );
-  expect(container.querySelector("iframe").src).toContain("latitude=28.6139");
+  expect(
+    container.querySelector(".charging-workspace-heading").textContent,
+  ).toContain("Delhi");
   expect(container.textContent).not.toContain("Old result");
 });
 
-test('browsers without WebGL get a working station-search link and estimator',async()=>{
- HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
- API.get.mockResolvedValue({data:{mode:'embedded',cities:[]}});
- await render();
- expect(container.querySelector('iframe')).toBeNull();
- expect(container.querySelector('.charging-provider-unavailable').textContent).toContain('Interactive map unavailable');
- expect(container.querySelector('.charging-provider-unavailable a').href).toContain('google.com/maps/search/');
- expect(container.querySelector('.charging-time-result')).not.toBeNull();
+test("browsers without WebGL still get the same native map and station details", async () => {
+  HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
+  await render();
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(
+    container.querySelector('[aria-label="Charging station map"]'),
+  ).not.toBeNull();
+  expect(container.textContent).toContain("Fixture charging station");
 });

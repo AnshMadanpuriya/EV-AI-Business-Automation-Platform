@@ -148,6 +148,7 @@ for (const [width, height] of [
       await expect(
         detail.getByRole("link", { name: "Get directions" }),
       ).toHaveAttribute("href", /destination=22.72%2C75.86/);
+      await page.locator(".charging-estimator summary").click();
       await expect(page.locator(".charging-time-result")).toContainText(
         "34 min – 44 min",
       );
@@ -163,7 +164,9 @@ for (const [width, height] of [
       if (width <= 600)
         await page.getByRole("button", { name: "Map", exact: true }).click();
       await page.locator(".charging-workspace").scrollIntoViewIfNeeded();
-      await expect(page.locator(".charging-pin.is-selected")).toBeInViewport({ratio:0.9});
+      await expect(page.locator(".charging-pin.is-selected")).toBeInViewport({
+        ratio: 0.9,
+      });
       await expect
         .poll(() =>
           page.evaluate(
@@ -179,13 +182,14 @@ test("matching connector and power filters cannot borrow another sockets power",
   page,
 }) => {
   await native(page);
+  await page.locator(".charging-filter-drawer summary").click();
   await page.getByLabel("Connector", { exact: true }).selectOption("Type 2");
   await page.getByLabel("Power", { exact: true }).selectOption("50");
   await expect(page.locator(".charging-empty")).toContainText(
     "No matching stations reported",
   );
   await expect(page.locator(".charging-pin")).toHaveCount(0);
-  await page.getByRole("button", { name: "Reset filters" }).click();
+  await page.getByRole("button", { name: "Reset filters" }).first().click();
   await expect(page.locator(".charging-pin")).toHaveCount(3);
   await page.getByLabel("Hide reported unavailable").check();
   await expect(page.locator(".charging-pin")).toHaveCount(2);
@@ -239,35 +243,81 @@ test("PIN search runs only after submit and lets the customer choose the matchin
   );
   expect(queries).toBe(1);
 });
-test("default no-key route embeds the supported real provider and removes the public subscription flow", async ({
+test("no-key route serves real saved stations in the showroom UI without provider login", async ({
   page,
-}) => {
+}, info) => {
   const requests = [];
   page.on("request", (r) => requests.push(r.url()));
+  // Only this smoke test loads visible basemap tiles. Other browser cases isolate network failures.
+  await page.route("https://tile.openstreetmap.org/**", (route) =>
+    route.continue(),
+  );
+  await page.setViewportSize({ width: 1366, height: 1000 });
   await page.goto("/subscribe/growth_monthly");
   await expect(page).toHaveURL(/\/#charging-stations$/);
-  await expect(
-    page.locator('iframe[title="Open Charge Map charging stations in India"], .charging-provider-unavailable'),
-  ).toBeVisible();
+  await expect(page.locator(".charging-leaflet")).toBeVisible();
+  await expect(page.locator(".charging-directory-status")).toContainText(
+    "Saved directory · 22 Apr 2026",
+  );
+  await expect(page.locator(".charging-station-card")).toContainText(
+    "Jawahar Marg",
+  );
+  await expect(page.locator(".charging-station-card")).toHaveCount(1);
+  await expect(page.locator("iframe")).toHaveCount(0);
   await expect(page.locator("#pricing")).toHaveCount(0);
   await expect(page.getByText("Payments opening soon")).toHaveCount(0);
+  await expect(page.locator(".charging-estimator")).not.toHaveAttribute("open");
   expect(
     requests.some(
       (u) =>
-        u.includes("/payments/plans") || u.includes("checkout.razorpay.com"),
+        u.includes("map.openchargemap.io") ||
+        u.includes("/payments/plans") ||
+        u.includes("checkout.razorpay.com"),
     ),
   ).toBe(false);
   const csp = (await page.request.get("/api/charging/config")).headers()[
     "content-security-policy"
   ];
-  expect(csp).toContain("https://map.openchargemap.io");
-  expect(requests.some((u) => /\/ChargingMap-.*\.js/.test(u))).toBe(false);
+  expect(csp).not.toContain("https://map.openchargemap.io");
+  const bounds = await page.locator(".charging-workspace").boundingBox();
+  expect(bounds.height).toBeLessThanOrEqual(371);
+  // Give actually requested tiles time to render, without assuming the public tile service has an SLA.
+  await expect
+    .poll(() => page.locator("img.leaflet-tile-loaded").count(), {
+      timeout: 15000,
+    })
+    .toBeGreaterThan(0);
+  await page.locator(".charging-section-heading").scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: info.outputPath("real-directory-desktop.png"),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#charging-stations").scrollIntoViewIfNeeded();
+  await expect(page.locator(".charging-workspace")).toHaveCSS(
+    "height",
+    "300px",
+  );
+  await page.screenshot({ path: info.outputPath("real-directory-mobile.png") });
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.locator(".charging-station-card")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("real-directory-mobile-list.png"),
+  });
 });
-
-test('no-WebGL browser keeps city search and charging planning usable',async({page})=>{
- await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){return /^webgl/.test(kind)?null:original.call(this,kind,...args);};});
- await page.goto('/#charging-stations');
- await expect(page.locator('.charging-provider-unavailable')).toContainText('Interactive map unavailable');
- await expect(page.getByRole('link',{name:'Search stations in Maps'})).toHaveAttribute('href',/google.com\/maps\/search/);
- await expect(page.locator('.charging-time-result')).toBeVisible();
+test("no-WebGL browser keeps the native map and source details usable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      return /^webgl/.test(kind) ? null : original.call(this, kind, ...args);
+    };
+  });
+  await page.goto("/#charging-stations");
+  await expect(page.locator(".charging-leaflet")).toBeVisible();
+  await expect(page.locator(".charging-pin")).toHaveCount(1);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(
+    page.getByRole("article", { name: "Selected station details" }),
+  ).toContainText("Jawahar Marg");
 });

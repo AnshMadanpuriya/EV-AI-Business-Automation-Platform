@@ -16,7 +16,7 @@ export default function ChargingEstimator({ connection }) {
   const set = (key) => (event) =>
     setForm((p) => ({ ...p, [key]: event.target.value }));
   return (
-    <details className="charging-estimator" open>
+    <details className="charging-estimator">
       <summary>
         <Clock3 size={18} /> Plan your charging time <span>Estimate</span>
       </summary>

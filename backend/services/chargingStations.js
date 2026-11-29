@@ -1,5 +1,7 @@
 "use strict";
 // Provider adapter: directory status is deliberately separate from live occupancy.
+// Lazy loading lets the export importer build this file on a fresh checkout.
+const directory = () => require("../data/charging-directory.json");
 const CITIES = [
   ["Indore", 22.7196, 75.8577],
   ["Delhi", 28.6139, 77.209],
@@ -100,7 +102,10 @@ function normaliseStation(raw) {
       return {
         id: String(c.ID || index),
         label,
-        powerKw: positive(c.PowerKW, 1000),
+        powerKw:
+          positive(c.PowerKW, 1000) === null
+            ? null
+            : Math.round(Number(c.PowerKW) * 100) / 100,
         mode,
         count: positive(c.Quantity, 1000),
       };
@@ -190,7 +195,9 @@ function createChargingService({
     Object.assign(new Error(message), { status });
   function config() {
     return {
-      mode: apiKey() ? "native" : "embedded",
+      mode: "native",
+      dataMode: apiKey() ? "provider" : "snapshot",
+      snapshotAt: directory().exportedAt,
       cities: CITIES,
       defaultLocation: CITIES[0],
       source: "Open Charge Map",
@@ -220,15 +227,39 @@ function createChargingService({
     }
   }
   async function stations(point) {
-    if (!apiKey())
+    const savedDirectory = (providerUnavailable = false) => {
+      const saved = directory();
+      const nearby = saved.stations
+        .map((s) => ({ ...s, distanceKm: distanceKm(point, s) }))
+        .filter((s) => s.distanceKm <= point.radius)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
       return {
         success: true,
-        mode: "embedded",
-        stations: [],
-        ...config(),
+        mode: "native",
+        dataMode: "snapshot",
+        source: saved.source,
+        sourceUrl: saved.sourceUrl,
+        sourceCommit: saved.sourceCommit,
+        snapshotAt: saved.exportedAt,
         fetchedAt: null,
-        stale: false,
+        stale: providerUnavailable,
+        liveAvailability: false,
+        truncated: nearby.length > 100,
+        stations: nearby
+          .slice(0, 100)
+          .map((s) => ({
+            ...s,
+            distanceKm: Math.round(s.distanceKm * 10) / 10,
+            provider: saved.source,
+            license: saved.license,
+            licenseUrl: saved.licenseUrl,
+          })),
+        notice: providerUnavailable
+          ? "Provider refresh unavailable. Showing the saved directory; confirm current conditions with the operator."
+          : "Saved station directory. Coverage may be incomplete; confirm current conditions with the operator.",
       };
+    };
+    if (!apiKey()) return savedDirectory();
     const key = [point.lat.toFixed(3), point.lon.toFixed(3), point.radius].join(
       ":",
     );
@@ -236,16 +267,18 @@ function createChargingService({
     const decorate = (entry, stale = false) => ({
       success: true,
       mode: "native",
+      dataMode: "provider",
       source: "Open Charge Map",
       sourceUrl: "https://openchargemap.org",
       liveAvailability: false,
       stations: entry.stations
         .map((s) => ({
           ...s,
-          distanceKm: Math.round(distanceKm(point, s) * 10) / 10,
+          distanceKm: distanceKm(point, s),
         }))
         .filter((s) => s.distanceKm <= point.radius)
-        .sort((a, b) => a.distanceKm - b.distanceKm),
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .map((s) => ({ ...s, distanceKm: Math.round(s.distanceKm * 10) / 10 })),
       fetchedAt: new Date(entry.at).toISOString(),
       stale,
       truncated: entry.truncated,
@@ -295,9 +328,7 @@ function createChargingService({
     } catch {
       if (existing && now() - existing.at < 24 * 3600000)
         return decorate(existing, true);
-      throw error(
-        "Station details are temporarily unavailable. The provider map is still available.",
-      );
+      return savedDirectory(true);
     } finally {
       if (pending.get(key) === task) pending.delete(key);
     }

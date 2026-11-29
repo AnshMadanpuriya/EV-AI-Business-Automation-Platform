@@ -112,7 +112,7 @@ test("query validation rejects arrays, blank, non-finite, outside bounds and ove
     POINT,
   );
 });
-test("no key returns the official embedded map mode without making a provider request", async () => {
+test("no key serves real attributed India records without a provider request", async () => {
   let calls = 0;
   const s = createChargingService({
     env: {},
@@ -120,8 +120,21 @@ test("no key returns the official embedded map mode without making a provider re
       calls++;
     },
   });
-  assert.equal(s.config().mode, "embedded");
-  assert.equal((await s.stations(POINT)).mode, "embedded");
+  assert.equal(s.config().mode, "native");
+  const result = await s.stations(POINT);
+  assert.equal(result.dataMode, "snapshot");
+  assert.equal(result.fetchedAt, null);
+  assert.match(result.snapshotAt, /^2026-04-22/);
+  assert.ok(
+    result.stations.some(
+      (row) => row.id === "ocm-146678" && row.name === "Jawahar Marg",
+    ),
+  );
+  assert.ok(
+    result.stations.every(
+      (row) => row.license.includes("CC BY 4.0") && row.availability === null,
+    ),
+  );
   assert.equal(calls, 0);
 });
 test("native query is India-only, bounded and keeps the key out of the URL and response", async () => {
@@ -163,7 +176,7 @@ test("station queries coalesce and cached requests avoid duplicate provider load
   await s.stations(POINT);
   assert.equal(calls, 1);
 });
-test("provider outage returns dated cache for up to a day, then fails honestly", async () => {
+test("provider outage uses dated cache for a day, then a visibly dated directory fallback", async () => {
   let time = Date.now(),
     fail = false;
   const s = createChargingService({
@@ -181,15 +194,23 @@ test("provider outage returns dated cache for up to a day, then fails honestly",
   assert.equal(stale.stale, true);
   assert.equal(stale.fetchedAt, fresh.fetchedAt);
   time += 24 * 3600000;
-  await assert.rejects(s.stations(POINT), { status: 503 });
+  const fallback = await s.stations(POINT);
+  assert.equal(fallback.dataMode, "snapshot");
+  assert.equal(fallback.stale, true);
+  assert.equal(fallback.fetchedAt, null);
+  assert.match(fallback.notice, /Provider refresh unavailable/);
 });
-test("malformed or oversized provider payloads do not masquerade as zero stations", async () => {
+test("malformed provider payloads use explicitly labeled saved records, never a false fresh empty result", async () => {
   for (const value of [{ stations: [] }, null]) {
     const s = createChargingService({
       env: { OPENCHARGEMAP_API_KEY: "test" },
       fetchImpl: async () => response(value),
     });
-    await assert.rejects(s.stations(POINT), { status: 503 });
+    const result = await s.stations(POINT);
+    assert.equal(result.dataMode, "snapshot");
+    assert.equal(result.stale, true);
+    assert.ok(result.stations.length > 0);
+    assert.equal(result.fetchedAt, null);
   }
 });
 test("listed cities do not use a geocoder and invalid searches are rejected", async () => {
@@ -289,4 +310,35 @@ test("concurrent failed refreshes all receive the same honest stale fallback", a
   const results = await Promise.all([a, b]);
   assert.equal(calls, 2);
   assert.ok(results.every((r) => r.stale));
+});
+
+test("saved India directory is unique, bounded, licensed and honestly dated", () => {
+  const snapshot = require("../data/charging-directory.json");
+  assert.ok(snapshot.stations.length > 1800);
+  assert.equal(
+    new Set(snapshot.stations.map((s) => s.id)).size,
+    snapshot.stations.length,
+  );
+  assert.match(snapshot.sourceCommit, /^[0-9a-f]{40}$/);
+  assert.ok(
+    snapshot.stations.every(
+      (s) => s.lat >= 6 && s.lat <= 38 && s.lon >= 68 && s.lon <= 98,
+    ),
+  );
+  assert.ok(
+    snapshot.stations.every(
+      (s) =>
+        s.availability === null && s.uptimePercent === null && s.hours === null,
+    ),
+  );
+  assert.match(snapshot.license, /CC BY 4.0/);
+});
+test("a valid empty provider search is not replaced by old stations", async () => {
+  const service = createChargingService({
+    env: { OPENCHARGEMAP_API_KEY: "test" },
+    fetchImpl: async () => response([]),
+  });
+  const result = await service.stations(POINT);
+  assert.equal(result.dataMode, "provider");
+  assert.deepEqual(result.stations, []);
 });
