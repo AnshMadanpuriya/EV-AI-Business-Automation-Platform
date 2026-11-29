@@ -665,7 +665,7 @@
   background: #dce6e2;
   font-family: inherit;
 }
-.charging-pin {
+.charging-section .charging-pin {
   display: grid;
   place-items: center;
   border-radius: 12px 12px 12px 0;
@@ -676,7 +676,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.charging-pin.is-selected {
+.charging-section .charging-pin.is-selected {
   background: #146e5f;
   border-color: #a9f7dc;
   box-shadow: 0 0 0 4px #41b3a044;
@@ -840,3 +840,8 @@
     font-size: 16px;
   }
 }
+
+.charging-provider-unavailable h4 { font-size:20px; margin:16px 0; line-height:1.4; }
+.charging-provider-unavailable p { font-size:13px; line-height:1.8; margin:12px 0 20px; max-width:440px; }
+.charging-pin > span { display:flex;align-items:center;justify-content:center;width:100%;height:100%; }
+@media(max-width:600px) { .charging-map-caption { padding-right:120px; } }

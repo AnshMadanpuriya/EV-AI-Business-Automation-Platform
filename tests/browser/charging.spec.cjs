@@ -163,6 +163,7 @@ for (const [width, height] of [
       if (width <= 600)
         await page.getByRole("button", { name: "Map", exact: true }).click();
       await page.locator(".charging-workspace").scrollIntoViewIfNeeded();
+      await expect(page.locator(".charging-pin.is-selected")).toBeInViewport({ratio:0.9});
       await expect
         .poll(() =>
           page.evaluate(
@@ -227,7 +228,7 @@ test("PIN search runs only after submit and lets the customer choose the matchin
       ],
     });
   });
-  await page.getByRole("textbox", { name: "City or PIN code" }).fill("452001");
+  await page.getByLabel("City or PIN code", { exact: true }).fill("452001");
   expect(queries).toBe(0);
   await page.getByRole("button", { name: "Find chargers" }).click();
   await page
@@ -246,7 +247,7 @@ test("default no-key route embeds the supported real provider and removes the pu
   await page.goto("/subscribe/growth_monthly");
   await expect(page).toHaveURL(/\/#charging-stations$/);
   await expect(
-    page.locator('iframe[title="Open Charge Map charging stations in India"]'),
+    page.locator('iframe[title="Open Charge Map charging stations in India"], .charging-provider-unavailable'),
   ).toBeVisible();
   await expect(page.locator("#pricing")).toHaveCount(0);
   await expect(page.getByText("Payments opening soon")).toHaveCount(0);
@@ -261,4 +262,12 @@ test("default no-key route embeds the supported real provider and removes the pu
   ];
   expect(csp).toContain("https://map.openchargemap.io");
   expect(requests.some((u) => /\/ChargingMap-.*\.js/.test(u))).toBe(false);
+});
+
+test('no-WebGL browser keeps city search and charging planning usable',async({page})=>{
+ await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){return /^webgl/.test(kind)?null:original.call(this,kind,...args);};});
+ await page.goto('/#charging-stations');
+ await expect(page.locator('.charging-provider-unavailable')).toContainText('Interactive map unavailable');
+ await expect(page.getByRole('link',{name:'Search stations in Maps'})).toHaveAttribute('href',/google.com\/maps\/search/);
+ await expect(page.locator('.charging-time-result')).toBeVisible();
 });

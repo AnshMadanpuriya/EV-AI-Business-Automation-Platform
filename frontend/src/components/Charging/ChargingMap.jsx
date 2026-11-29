@@ -5,9 +5,11 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
   const node = useRef(null),
     map = useRef(null),
     markers = useRef(new Map()),
-    onSelectRef = useRef(onSelect);
+    onSelectRef = useRef(onSelect),
+    viewRef = useRef({ point, stations, selectedId });
   const [tileError, setTileError] = useState(false);
   onSelectRef.current = onSelect;
+  viewRef.current = { point, stations, selectedId };
   useEffect(() => {
     const instance = L.map(node.current, {
       zoomControl: true,
@@ -47,7 +49,13 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
     tiles.on("tileerror", () => setTileError(true));
     const observer =
       typeof ResizeObserver === "function"
-        ? new ResizeObserver(() => instance.invalidateSize({ pan: false }))
+        ? new ResizeObserver(() => {
+            if (!node.current?.clientWidth || !node.current?.clientHeight) return;
+            instance.invalidateSize({ animate: false });
+            const current = viewRef.current;
+            const target = current.stations.find(s => s.id === current.selectedId) || current.point;
+            instance.setView([target.lat, target.lon], instance.getZoom(), { animate: false });
+          })
         : null;
     observer?.observe(node.current);
     return () => {
@@ -91,6 +99,7 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
     if (
       marker &&
       map.current &&
+      node.current?.clientWidth && node.current?.clientHeight &&
       !map.current.getBounds().contains(marker.getLatLng())
     )
       map.current.panTo(marker.getLatLng(), { animate: false });

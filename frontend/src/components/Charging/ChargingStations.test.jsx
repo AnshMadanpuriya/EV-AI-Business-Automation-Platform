@@ -32,6 +32,7 @@ const station = {
 let root, container;
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({});
   vi.stubGlobal("IntersectionObserver", undefined);
   container = document.createElement("div");
   document.body.append(container);
@@ -56,6 +57,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 const render = async () => {
   await act(async () => root.render(<ChargingStations />));
@@ -156,4 +158,14 @@ test("an aborted old location search cannot replace a later selection", async ()
   );
   expect(container.querySelector("iframe").src).toContain("latitude=28.6139");
   expect(container.textContent).not.toContain("Old result");
+});
+
+test('browsers without WebGL get a working station-search link and estimator',async()=>{
+ HTMLCanvasElement.prototype.getContext.mockReturnValue(null);
+ API.get.mockResolvedValue({data:{mode:'embedded',cities:[]}});
+ await render();
+ expect(container.querySelector('iframe')).toBeNull();
+ expect(container.querySelector('.charging-provider-unavailable').textContent).toContain('Interactive map unavailable');
+ expect(container.querySelector('.charging-provider-unavailable a').href).toContain('google.com/maps/search/');
+ expect(container.querySelector('.charging-time-result')).not.toBeNull();
 });

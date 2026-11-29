@@ -96,7 +96,7 @@ function StationDetails({ station, connection, onConnectionChange }) {
         <label className="charging-connection-select">
           Connector for time estimate
           <select
-            value={connection?.id || ""}
+            aria-label="Connector for time estimate" value={connection?.id || ""}
             onChange={(e) => onConnectionChange(e.target.value)}
           >
             {station.connections.map((c) => (
@@ -172,6 +172,16 @@ export default function ChargingStations() {
     [connectionId, setConnectionId] = useState(null),
     [mobileView, setMobileView] = useState("map");
   const native = config?.mode === "native" && !providerMode;
+  const [canEmbed, setCanEmbed] = useState(null);
+  useEffect(() => {
+    if (!config || native) return;
+    try {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      setCanEmbed(Boolean(context));
+      context?.getExtension?.('WEBGL_lose_context')?.loseContext();
+    } catch { setCanEmbed(false); }
+  }, [config, native]);
   useEffect(() => {
     const el = section.current;
     if (typeof IntersectionObserver !== "function") {
@@ -492,7 +502,7 @@ export default function ChargingStations() {
             <label>
               Connector
               <select
-                value={filters.connector}
+                aria-label="Connector" value={filters.connector}
                 onChange={changeFilter("connector")}
               >
                 <option value="">Any connector</option>
@@ -503,7 +513,7 @@ export default function ChargingStations() {
             </label>
             <label>
               Charging type
-              <select value={filters.mode} onChange={changeFilter("mode")}>
+              <select aria-label="Charging type" value={filters.mode} onChange={changeFilter("mode")}>
                 <option value="">AC + DC</option>
                 <option>AC</option>
                 <option>DC</option>
@@ -511,7 +521,7 @@ export default function ChargingStations() {
             </label>
             <label>
               Power
-              <select value={filters.minKw} onChange={changeFilter("minKw")}>
+              <select aria-label="Power" value={filters.minKw} onChange={changeFilter("minKw")}>
                 <option value="">Any power</option>
                 <option value="22">22 kW+</option>
                 <option value="50">50 kW+</option>
@@ -521,7 +531,7 @@ export default function ChargingStations() {
             <label>
               Network
               <select
-                value={filters.operator}
+                aria-label="Network" value={filters.operator}
                 onChange={changeFilter("operator")}
               >
                 <option value="">Any network</option>
@@ -554,6 +564,7 @@ export default function ChargingStations() {
                 : "Explore stations and open a marker for provider details"}
             </p>
           </div>
+          {config?.mode === 'native' && providerMode && <button type="button" className="charging-secondary" onClick={() => { setProviderMode(false); setRetry(r => r + 1); }}>Try station list</button>}
           {native && (
             <div
               className="charging-view-toggle"
@@ -588,14 +599,14 @@ export default function ChargingStations() {
             <button
               className="charging-secondary"
               type="button"
-              onClick={() => setRetry((r) => r + 1)}
+              onClick={() => { setProviderMode(false); setRetry((r) => r + 1); }}
             >
               <RefreshCw size={15} /> Retry station list
             </button>
             <button
               className="charging-secondary"
               type="button"
-              onClick={() => setProviderMode(true)}
+              onClick={() => { setProviderMode(true); setError(""); }}
             >
               Use provider map
             </button>
@@ -699,6 +710,14 @@ export default function ChargingStations() {
                   onSelect={pick}
                 />
               </Suspense>
+            ) : canEmbed === null ? (
+              <div className="charging-map-placeholder" role="status">Checking map support…</div>
+            ) : !canEmbed ? (
+              <div className="charging-map-placeholder charging-provider-unavailable" role="status">
+                <div><MapPin size={30}/><h4>Interactive map unavailable in this browser</h4>
+                <p>This provider map needs WebGL. You can still search stations in Maps and use the charging-time planner below.</p>
+                <a className="charging-primary" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`EV charging stations near ${point.lat},${point.lon}`)}`} target="_blank" rel="noopener noreferrer">Search stations in Maps <ArrowUpRight size={16}/></a></div>
+              </div>
             ) : (
               <iframe
                 key={mapUrl}
