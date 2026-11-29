@@ -1,0 +1,28 @@
+# Showroom charging finder
+
+The customer website replaces software plan cards with **Charging stations**. Old `/subscribe/:planCode` links redirect to the finder. Existing billing code and database records are preserved for a separate future owner product; the customer page does not initiate software checkout.
+
+## Map and data modes
+
+- With no API key, the supported **Open Charge Map embed** supplies real station markers and its station details. City/PIN search recentres it; the adjacent vehicle charging-time estimator works independently. No made-up stations are shipped and no API keys are borrowed from another application.
+- Set `OPENCHARGEMAP_API_KEY` in `backend/.env` to activate the custom Leaflet map, station cards, same-connector power/type filters, network/radius filters, source records, operator links, directions and selection-linked time estimates. Obtain your own key at https://openchargemap.org/profile (My apps). Keep the key on the server. Restart `npm start`; no frontend key is needed.
+- Provider errors show retry/provider-map actions. A successful directory response is cached for 15 minutes and concurrent identical requests share one fetch. On an outage, a previously successful in-process response may be used for up to 24 hours with its original retrieval time and an explicit stale label. The small bounded cache is not a durable station database; server restart clears it. Empty results never become fabricated pins.
+- The OCM API query is bounded to India, a maximum 50km radius and 100 records, with `opendata=true`. Attribution and license details remain visible. Results may be incomplete. Straight-line distance is not road distance.
+
+Official integration documentation: https://openchargemap.org/develop/ and https://openchargemap.org/develop/api . An OCM listing is directory information, not a promise of a currently free or working charger. The native adapter deliberately exposes no live free/busy slots, measured uptime/rating, unreported tariffs or inferred opening hours. OCM `IsOperational` is labelled **reported operational**, not **available now**. Verify important trip details with the operator. Do not advertise nationwide live occupancy unless a licensed operator feed with freshness information is integrated and tested.
+
+## Charging-time planning
+
+The customer enters usable battery kWh, starting/target percentage, charger kW, AC/DC and the vehicle's supported input limit. Defaults are labelled examples. Battery energy is `usable kWh × (target − start) / 100`. Time is based on the smaller of charger kW and vehicle limit. Planning allowances are 1.10–1.25 times ideal for AC, 1.15–1.50 for DC up to 80%, and 1.35–2.00 for DC targets above 80%. These are declared heuristic allowances, not a fitted OEM charge curve or a guarantee. They exclude queues and can underestimate cold-battery, shared-power and high-state-of-charge taper. No network tariff is invented or used to bill a customer.
+
+## Search and mapping services
+
+This is an explicit-submit, low-traffic showroom station finder, not a generic geocoding service. The preset cities use local city-centre coordinates. Other city/PIN searches use a single-instance server-side Nominatim queue, at least 1100ms between requests, an identifying User-Agent, bounded pending work and a seven-day in-memory cache. There is no external autocomplete, bulk download, polling or background geolocation. Requests may send the entered city/PIN to the geocoding service. **Nominatim's usage policy must be reviewed by the operator:** https://operations.osmfoundation.org/policies/nominatim/ . Its public service is limited to an aggregate 1 request/second per application, explicit user-triggered searches, attribution and moderate use. For multiple instances/shared deployments, replace `CHARGING_GEOCODER_URL` with a managed or self-hosted compatible HTTPS endpoint and enforce an aggregate limit; separate per-process queues alone do not meet the application-wide limit.
+
+Leaflet and the official embed are loaded only when the section is near the viewport. Native map code is a separate lazy chunk. The map uses https://tile.openstreetmap.org/{z}/{x}/{y}.png by default, visible OSM attribution, browser caching and an origin Referer. No bulk tile fetch/prefetch/offline download is implemented. **OSM's public tile service has no SLA:** follow https://operations.osmfoundation.org/policies/tiles/ . Before selling an uptime-backed deployment, configure a suitable managed/self-hosted basemap with `REACT_APP_CHARGING_TILE_URL` and preserve its required attribution; set its extra credit using `REACT_APP_CHARGING_TILE_PROVIDER` and `REACT_APP_CHARGING_TILE_CREDIT_URL`. The public provider embed is also an external dependency, not an uptime-backed service.
+
+Geolocation is optional and requested only on **Near me**. LAN HTTP on phones cannot use secure geolocation; city/PIN search remains available. Use HTTPS for deployed geolocation and microphone access. Choosing another city or leaving the page invalidates pending location callbacks.
+
+## Maintenance and validation
+
+Keep external providers behind the adapter in `backend/services/chargingStations.js`. Do not merge station operational status, metadata edit time, verification time and live occupancy into one misleading badge. Do not store keys in the frontend or commit env files. Run `npm run verify` and `npm run test:e2e` after relevant changes. Browser tests use isolated synthetic records to validate the custom map; they are not evidence of live operator availability or a physical-phone acceptance pass. The default supported map and provider endpoint require a separate live connectivity smoke test.

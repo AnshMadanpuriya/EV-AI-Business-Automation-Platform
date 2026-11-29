@@ -55,6 +55,7 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 const app = express();
+const { createChargingRouter } = require('./routes/charging');
 
 // ─── Middleware ───────────────────────────────────────────
 app.use((req, res, next) => {
@@ -70,6 +71,7 @@ app.disable('x-powered-by');
 // Set only behind a known reverse proxy; never trust arbitrary forwarding headers.
 if (process.env.TRUST_PROXY_HOPS) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
 app.use(helmet({
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: { directives: {
     'script-src': ["'self'", 'https://checkout.razorpay.com', 'https://unpkg.com'],
@@ -77,7 +79,7 @@ app.use(helmet({
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'https:'],
     'connect-src': ["'self'", ...allowedOrigins, ...(process.env.CLIENT_CONNECT_ORIGINS || '').split(',').filter(Boolean), 'https://api.razorpay.com', 'https://*.elevenlabs.io', 'wss://*.elevenlabs.io'],
-    'frame-src': ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
+    'frame-src': ["'self'", 'https://map.openchargemap.io', 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
     'upgrade-insecure-requests': process.env.NODE_ENV === 'production' ? [] : null,
   } },
 }));
@@ -138,6 +140,7 @@ async function connectDatabase() {
 app.use('/api', (req, res, next) => {
   const databaseOptional = ['/health', '/ready', '/chat', '/assistant/status'].includes(req.path)
     || req.path.startsWith('/ev/')
+    || req.path.startsWith('/charging/')
     || (req.method === 'GET' && req.path === '/payments/plans');
   if (databaseOptional || (mongoose.connection.readyState === 1 && app.locals.indexesReady)) return next();
   return res.status(503).json({
@@ -146,6 +149,8 @@ app.use('/api', (req, res, next) => {
     requestId: req.requestId
   });
 });
+
+app.use('/api/charging', createChargingRouter());
 
 // ============================================================
 // SCHEMAS & MODELS

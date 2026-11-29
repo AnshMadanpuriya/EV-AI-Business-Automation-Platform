@@ -21,8 +21,9 @@ jobs:
       - run: npm run check:source
       - run: npm run test:frontend
       - run: npm run test:workflow
-      - run: node --test tests/ui-update.test.cjs
+      - run: node --test tests/ui-update.test.cjs tests/charging-update.test.cjs
       - run: npm test
+      - run: npm run test:integration
       - run: npm run build
         env:
           REACT_APP_API_URL: ''

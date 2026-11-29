@@ -6,7 +6,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const SubscriptionCheckoutPage = lazy(() => import('./pages/SubscriptionCheckoutPage'));
+
 
 
 const ProtectedRoute = ({ children, staffOnly = false }) => {
@@ -35,7 +35,7 @@ const AppRoutes = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/dashboard/*" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-      <Route path="/subscribe/:planCode" element={<ProtectedRoute><SubscriptionCheckoutPage /></ProtectedRoute>} />
+      <Route path="/subscribe/:planCode" element={<Navigate to="/#charging-stations" replace />} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
     {location.pathname === '/' && <Suspense fallback={null}><SupportDock /></Suspense>}

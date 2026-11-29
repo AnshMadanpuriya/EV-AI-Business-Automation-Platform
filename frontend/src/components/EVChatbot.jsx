@@ -392,6 +392,10 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
                 Charging
               </button>
 
+              <button type="button" onClick={() => { setIsOpen(false); document.getElementById('charging-stations')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                Find charging stations
+              </button>
+
               {service === "offline" && (
                 <button type="button" onClick={checkServices}>
                   Retry connection

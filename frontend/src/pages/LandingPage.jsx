@@ -9,7 +9,7 @@ import {
 } from 'framer-motion';
 import API from '../utils/api';
 import { EVExplorer, EVComparator } from '../components/Landing/EvFeatures';
-import Pricing from '../components/Landing/Pricing';
+import ChargingStations from '../components/Charging/ChargingStations';
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -155,7 +155,7 @@ function Navbar() {
           <span style={{ fontWeight: 800, fontSize: 18, color: 'white' }}>Tata<span style={{ color: '#00D4FF' }}>EV</span></span>
         </div>
         <div className="landing-nav-links" style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
-          {['features', 'voice-agent', 'calculator', 'pricing', 'contact'].map(id => (
+          {['features', 'voice-agent', 'calculator', 'charging-stations', 'contact'].map(id => (
             <button key={id} onClick={() => scrollTo(id)} style={{
               background: 'none', border: 'none', color: '#9CA3AF', fontSize: 13,
               fontWeight: 500, cursor: 'pointer', textTransform: 'capitalize'
@@ -172,7 +172,7 @@ function Navbar() {
           }}>Get Started</Link>
         </div>
       </div>
-      {menuOpen && <div className="landing-mobile-menu">{['features', 'voice-agent', 'calculator', 'pricing', 'contact'].map(id => <button key={id} onClick={() => scrollTo(id)}>{id.replace('-', ' ')}</button>)}</div>}
+      {menuOpen && <div className="landing-mobile-menu">{['features', 'voice-agent', 'calculator', 'charging-stations', 'contact'].map(id => <button key={id} onClick={() => scrollTo(id)}>{id.replace('-', ' ')}</button>)}</div>}
     </motion.nav>
   );
 }
@@ -642,7 +642,7 @@ function Testimonials() {
 }
 
 // ============================================================
-// PRICING — Scale + Fade with stagger
+// CHARGING — station directory and trip planning
 // ============================================================
 
 // ============================================================
@@ -818,6 +818,9 @@ function Footer() {
 // MAIN EXPORT
 // ============================================================
 export default function LandingPage() {
+  useEffect(() => {
+    if (window.location.hash === '#charging-stations') document.getElementById('charging-stations')?.scrollIntoView({ behavior: 'auto' });
+  }, []);
   return (
     <div style={{ background: '#080C14', minHeight: '100vh' }}>
       <style>{`
@@ -841,7 +844,7 @@ export default function LandingPage() {
       <VoiceAgentSection />
       <CostCalculator />
       <Testimonials />
-      <Pricing />
+      <ChargingStations />
       <EVExplorer />
       <EVComparator />
       <Contact />

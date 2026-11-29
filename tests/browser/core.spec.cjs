@@ -19,7 +19,7 @@ for (const width of [320, 360, 390, 768, 1366]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    for (const id of ['features', 'voice-agent', 'calculator', 'pricing', 'ev-explorer', 'contact']) {
+    for (const id of ['features', 'voice-agent', 'calculator', 'charging-stations', 'ev-explorer', 'contact']) {
       await page.locator(`#${id}`).scrollIntoViewIfNeeded();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }

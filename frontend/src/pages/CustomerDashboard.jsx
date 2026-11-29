@@ -42,9 +42,9 @@ export default function CustomerDashboard() {
             </dl>
           </section>
           <section className="rounded-2xl border border-ev-border p-7">
-            <h2 className="font-semibold">Running an EV business?</h2>
-            <p className="text-gray-400 text-sm leading-relaxed mt-3">Explore chat agents, booking workflows and dealership tools when you are ready.</p>
-            <a href="/#pricing" className="inline-flex items-center gap-2 text-sm text-ev-cyan mt-5">View optional business plans <ArrowUpRight size={16} /></a>
+            <h2 className="font-semibold">Plan your next charge</h2>
+            <p className="text-gray-400 text-sm leading-relaxed mt-3">Find nearby charging locations, check connector details and plan your charging time.</p>
+            <a href="/#charging-stations" className="inline-flex items-center gap-2 text-sm text-ev-cyan mt-5">Find charging stations <ArrowUpRight size={16} /></a>
           </section>
         </div>
       </main>
