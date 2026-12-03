@@ -1,286 +1,75 @@
-# ⚡ Tata Motors EV — AI Voice & Chat Agent Platform
+# EV Business Automation Platform
 
-> A production-focused EV dealership automation MVP for AI-powered customer interactions and sales operations.
+Single-dealership EV enquiry, lead and test-drive management MVP. React 18/Vite frontend, Node/Express API and MongoDB. Optional Mistral/RAG, n8n and Razorpay integrations need separate provider configuration and acceptance testing.
 
-![Stack](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)
-![Stack](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js)
-![Stack](https://img.shields.io/badge/MongoDB-7-47A248?style=flat-square&logo=mongodb)
-![Stack](https://img.shields.io/badge/n8n-Automation-EA4B71?style=flat-square)
-![Stack](https://img.shields.io/badge/Tailwind-CSS-06B6D4?style=flat-square&logo=tailwindcss)
+## Start on Windows, macOS or Linux
 
----
+Use Node.js **22.12 or newer** and MongoDB locally or Atlas.
 
-## Phase 1 production MVP
-
-The `feature/production-mvp` branch adds auditable lead scoring, consent-aware follow-ups, human handoff, an idempotent test-drive lifecycle, n8n event delivery and a live owner command centre. See [docs/PHASE_1_PRODUCTION_MVP.md](docs/PHASE_1_PRODUCTION_MVP.md) for setup, API contracts and the decisions still required before public launch.
-
----
-
-## 📁 Project Structure
-
-```
-tata-motors-ev/
-├── frontend/                  # React.js + Tailwind CSS
-│   ├── public/
-│   │   └── index.html
-│   └── src/
-│       ├── components/
-│       │   ├── Landing/       # Navbar, Hero, Features, HowItWorks,
-│       │   │                  # Pricing, Testimonials, Contact, Footer
-│       │   ├── Chatbot/       # ChatbotWidget (floating AI chat)
-│       │   └── Dashboard/     # Sidebar, Overview, LeadsTable,
-│       │                      # BookingsTable, Conversations, Analytics
-│       ├── pages/             # LandingPage, LoginPage, DashboardPage
-│       ├── context/           # AuthContext (JWT auth)
-│       └── utils/             # api.js (Axios instance)
-│
-├── backend/                   # Node.js + Express (MVC)
-│   ├── controllers/           # authController, chatController,
-│   │                          # leadsController, bookingsController,
-│   │                          # analyticsController
-│   ├── models/                # User, Lead, ChatSession, Booking
-│   ├── routes/                # auth, chat, leads, bookings, analytics
-│   ├── middleware/            # auth.js (JWT middleware)
-│   ├── server.js
-│   └── .env.example
-│
-└── n8n-samples/
-    ├── webhook-flow.json      # Chat workflow starter
-    └── phase1-automation-workflow.json # Lead/booking event gateway
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- **Node.js** >= 20.x
-- **MongoDB** (local or Atlas)
-- **n8n** (optional, for AI workflow)
-
----
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/AnshMadanpuriya/Tata-EV-AI-platform.git
-cd Tata-EV-AI-platform
+```sh
 npm run setup:node
+npm run setup
 ```
 
-`npm run setup:node` installs the root, backend, and frontend packages. Run it once after cloning; otherwise Node may report `Cannot find module 'express'`.
+Set `MONGODB_URI` in `backend/.env` if using Atlas. Existing env files are preserved. Create the first owner from the terminal, never through public signup:
 
----
-
-### 2. Backend Setup
-
-```bash
-cd backend
-cp .env.example .env
-```
-
-Edit `.env`:
-```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/tata-motors-ev
-JWT_SECRET=replace_with_a_random_secret_of_at_least_32_characters
-N8N_AUTOMATION_WEBHOOK_URL=http://localhost:5678/webhook/tataev-automation
-N8N_WEBHOOK_SECRET=replace_with_a_webhook_signing_secret
-NODE_ENV=development
-FRONTEND_URLS=http://localhost:3000
-```
-
-Start backend:
-```bash
-npm run dev    # Development (with nodemon)
-npm start      # Production
-```
-
-From the repository root, start frontend and backend together with:
-
-```bash
-npm run dev
-```
-
----
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-```
-
-Create `.env`:
-```env
-REACT_APP_API_URL=http://localhost:5000/api
-```
-
-Start frontend:
-```bash
+```sh
+npm run owner:create
+npm run build
 npm start
 ```
 
-The app will open at **http://localhost:3000**
+Open `http://localhost:5000`. `npm start` also reuses or starts the local Python RAG service when its existing Python environment is ready; it preserves your Python chain and env files. For development, `npm run dev` starts Vite on port 3000 and the API on port 5000. Public registration creates customer accounts (`user`), never staff/admin; set `ALLOW_PUBLIC_REGISTRATION=false` to close signup. Customer accounts cannot read dealership CRM data. Owner creation never overwrites an existing owner.
 
----
+## Phone testing
 
-### 4. Optional RAG Assistant Setup
+The API uses `/api` on the same origin by default. On the same Wi-Fi, open `http://YOUR_LAPTOP_LAN_IP:5000` from the phone after `npm run build` and `npm start`. Use the mobile URL printed by the supplied update installer. Avoid a frontend `REACT_APP_API_URL=http://localhost:5000/api` for mobile/hosted builds: on a phone, localhost points to the phone. Leave it blank when Node serves both UI and API.
 
-```bash
-copy rag-service\.env.example rag-service\.env
-npm run setup:rag
-npm run rag:start
+The separately hosted private UI preview is for layout/calculator testing. Its database, sign-in and provider features are unavailable until a backend is connected; it is not a full production deployment.
+
+## Checks
+
+```sh
+npm test                 # Node unit and offline HTTP tests; no database needed
+npm run test:integration  # Disposable MongoDB 7.0.24; downloaded once, no real data
+npm run test:e2e          # Browser scenarios against an isolated backend/database
+npm run doctor           # Real configuration/database/index readiness; no secrets printed
+node scripts/validate-source.cjs
+python -m unittest discover -s rag-service/tests
 ```
 
-Add your Mistral API key to `rag-service/.env`. The assistant can now answer general EV questions through Mistral immediately. For grounded answers from the included EV documents, run `npm run rag:ingest` once before `npm run rag:start`.
+Install the Playwright browser once with `npx playwright install chromium`. The review workflow runs the isolated browser suite and uploads screenshots/results for each published revision. See [the showroom readiness review](docs/SHOWROOM_READINESS_REVIEW_2026-12-03.md) and the matching GitHub Actions run for module coverage and remaining live-provider acceptance checks. Browser viewport tests do not establish physical iPhone/Android performance or delivery to a real notification provider. Python API/Windows UTF-8 contract tests stub the model provider; they do not certify live retrieval quality. `npm run verify` runs source, backend/frontend, isolated MongoDB integration, workflow checks and build. Playwright and Python tests also run in the review workflow.
 
-The AI API runs at **http://localhost:8000**. Its `/health` response reports `mistral`, `rag`, or `setup-required` mode. If the Python service is unavailable, the website clearly switches to the limited Node fallback on port 5000.
+## Structure
 
----
+- `frontend/src/pages/LandingPage.jsx`: active landing page; `Landing/EvFeatures.jsx` and `Landing/BookingForm.jsx`: EV tools and booking dialog.
+- `frontend/src/pages/DashboardPage.jsx` and `components/Dashboard/`: staff screens.
+- `backend/server.js`: the single API entry point. Models, validation and services are shared here.
+- `rag-service/`: optional Python assistant and reference documents.
+- `n8n-samples/`: workflow starters, not proof of successful email/WhatsApp delivery.
+- `scripts/`: setup, owner provisioning, diagnostics and syntax checks.
+- `tests/`: isolated integration, browser and benchmark scenarios.
 
-### 5. n8n Setup (AI Workflows)
+Customer dashboards, EV catalogue and authenticated voice/Sheets booking features are retained. Software subscriptions are outside the showroom customer journey. Public submissions create separate intakes rather than replacing staff-managed contacts based on an unverified email or phone; staff can review and merge records. Reviewed updaters preserve local env files and the user-owned Python RAG chain.
 
-```bash
-# Install n8n globally
-npm install -g n8n
+The old nested `tata-motors-ev/`, unused MVC auth routes and unused frontend components were retired so there is one supported application path.
 
-# Start n8n
-n8n start
+## Deployment
+
+Build the frontend and run `node backend/server.js`. Node serves the built SPA and API together, including deep links. Set a unique `JWT_SECRET` of at least 32 characters, `NODE_ENV=production`, `MONGODB_URI`, and your HTTPS origin in `FRONTEND_URLS`. Set `TRUST_PROXY_HOPS` only to the actual number of trusted reverse proxies. Set `RAG_SERVICE_URL` in backend/.env for a separately hosted Python assistant. Browser chat uses the Node gateway; Python does not need direct browser access.
+
+`/api/health` is liveness/configuration information. `/api/ready` returns 503 until MongoDB and required model indexes are ready. Existing duplicate bookings can block the unique index; resolve them through a reviewed migration rather than deleting customer records. SIGTERM/SIGINT stop the HTTP server and database connection gracefully.
+
+Do not enable live paid subscriptions before provider sandbox acceptance, entitlement/quota enforcement and reconciliation are complete. This code has one shared dealership dataset; use a dedicated instance/database per dealership until tenant isolation is implemented. See `docs/REVIEW_2026-11-28.md` for evidence and remaining release blockers.
+
+## Support, Sheets and terminal updates
+
+See [SUPPORT_AND_SYNC.md](docs/SUPPORT_AND_SYNC.md) for account IDs, Google Sheets setup, verified behavior and live-provider acceptance limits. After the reviewed update is installed:
+
+```sh
+npm run maintain -- --accounts --publish --start
 ```
 
-Open **http://localhost:5678**, import `n8n-samples/phase1-automation-workflow.json`, activate it, and set `N8N_AUTOMATION_WEBHOOK_URL=http://localhost:5678/webhook/tataev-automation`. Connect your approved WhatsApp/email/CRM provider nodes after the validation node. The existing `webhook-flow.json` remains available as a chat workflow starter.
+This installs locked dependencies, preserves env files, runs checks, builds a same-origin frontend, creates missing local accounts, publishes eligible changed source to a new GitHub branch using your existing Git authentication, and starts the application. It stops on test/auth/conflict failures. It never force-pushes. Omit `--publish` to run without GitHub.
 
----
-
-## 🌐 Application Pages
-
-| Route | Description |
-|-------|-------------|
-| `/` | Landing page — Hero, Features, Pricing, Contact |
-| `/login` | Authentication (Login + Register) |
-| `/dashboard` | Overview with stats & charts |
-| `/dashboard/leads` | Lead management table |
-| `/dashboard/bookings` | Booking management |
-| `/dashboard/conversations` | Chat session history |
-| `/dashboard/analytics` | Analytics with trend charts |
-
----
-
-## 🔌 API Reference
-
-### Auth
-```
-POST /api/auth/register     { name, email, password, company }
-POST /api/auth/login        { email, password }
-GET  /api/auth/me           (JWT required)
-```
-
-The first registered account becomes the owner admin. Later public registrations are blocked unless `ALLOW_PUBLIC_REGISTRATION=true`; subsequent public accounts are read-only viewers.
-
-### Chat (Public)
-```
-POST /api/chat              { message, sessionId?, visitorName?, visitorEmail? }
-GET  /api/chat/sessions     (JWT required, paginated)
-GET  /api/chat/session/:id  (JWT required)
-```
-
-### Leads (JWT required except POST)
-```
-POST   /api/leads/qualify       { name, email|phone, city, vehicle, budget, purchaseTimeline, consent }
-GET    /api/leads               ?page=1&limit=20&status=&temperature=&search=
-GET    /api/leads/:id
-PUT    /api/leads/:id
-POST   /api/leads/:id/follow-up { channel, scheduledAt?, message? }
-POST   /api/leads/:id/handoff   { reason, assignedTo? }
-DELETE /api/leads/:id           (soft archive)
-```
-
-### Bookings
-```
-GET  /api/bookings          (JWT required)
-POST /api/bookings          { name, email, phone, type, vehicle, date, timeSlot } + Idempotency-Key
-PUT  /api/bookings/:id      (JWT required, status lifecycle)
-POST /api/bookings/:id/reschedule (JWT required)
-POST /api/bookings/:id/cancel     (JWT required)
-```
-
-### Analytics
-```
-GET /api/analytics/dashboard  (JWT required)
-GET /api/analytics/owner      (JWT required)
-```
-
----
-
-## 📦 Sample API Requests
-
-```bash
-# Register a new account
-curl -X POST http://localhost:5000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Admin","email":"admin@ev.ai","password":"admin123","company":"EV Motors"}'
-
-# Send a chat message
-curl -X POST http://localhost:5000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message":"I want to book a test ride for Nexon EV","visitorName":"Rahul"}'
-
-# Create a booking
-curl -X POST http://localhost:5000/api/bookings \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: customer-rahul-2026-09-15-1100" \
-  -d '{"name":"Rahul Kumar","email":"rahul@email.com","phone":"+91 9876543210","type":"test-ride","vehicle":"Nexon EV","date":"2026-09-15","timeSlot":"11:00 AM"}'
-```
-
----
-
-## 🧪 Offline behavior
-
-The landing page and grounded local chatbot fallback remain usable when optional AI services are unavailable. Authentication, lead, booking and owner dashboard data require MongoDB; the UI now shows an explicit connection warning instead of presenting fake dealership metrics.
-
----
-
-## 🏗️ Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, React Router 6, Tailwind CSS |
-| State | React Context API |
-| Charts | Recharts |
-| Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose ODM |
-| Auth | JWT (jsonwebtoken + bcryptjs) |
-| AI Workflow | n8n (webhook + LLM) |
-| HTTP Client | Axios |
-| Notifications | react-hot-toast |
-
----
-
-## 🚢 Deployment
-
-### Frontend (Vercel)
-```bash
-cd frontend && npm run build
-# Deploy /build folder to Vercel
-```
-
-### Backend (Railway / Render)
-```bash
-# Set environment variables in platform dashboard
-# Deploy from GitHub
-```
-
-### MongoDB (Atlas)
-```
-MONGODB_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/tata-motors-ev
-```
-
----
-
-## 📄 License
-
-MIT License — Free for commercial use.
-
----
-
-Built with ❤️ for the EV revolution 🔋⚡
+See [compact assistant hotfix](docs/COMPACT_ASSISTANT_HOTFIX.md) for the latest panel and RAG compatibility changes.

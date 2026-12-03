@@ -1,0 +1,43 @@
+.support-dock { --support-size:48px; --support-gap:10px; --support-footprint:calc(var(--support-size) + var(--support-size) + var(--support-gap)); position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); display:flex; flex-direction:column; align-items:center; gap:var(--support-gap); z-index:1000; }
+.support-dock .ev-chatbot-root { position:absolute; left:auto; right:calc(var(--support-size) + var(--support-gap)); bottom:0; width:var(--support-size); height:var(--support-size); }
+.support-dock .ev-chat-launcher,.support-dock .whatsapp-smart-chat,.support-launcher { position:relative; inset:auto; display:grid; place-items:center; width:var(--support-size); min-width:var(--support-size); height:var(--support-size); min-height:var(--support-size); flex:none; padding:6px; border:1px solid #547190; border-radius:50%; color:white; cursor:pointer; animation:none; box-sizing:border-box; }
+.support-dock .whatsapp-smart-chat { z-index:auto; transform:none; }
+.support-dock .whatsapp-smart-chat::before { display:none; }
+.support-dock .whatsapp-smart-chat__icon-wrap { width:100%;height:100%; }
+.support-dock .whatsapp-smart-chat__icon { width:32px;height:32px; }
+.support-voice-launcher { background:linear-gradient(145deg,#1b75e7,#6850d9);box-shadow:0 5px 18px #12358566; }
+.support-dock .ev-chat-window,.support-dock .support-panel { position:fixed; left:auto; right:calc(max(16px,env(safe-area-inset-right)) + var(--support-footprint) + 12px); bottom:calc(16px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); width:360px; max-width:calc(100vw - var(--support-footprint) - 48px); height:min(460px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); box-sizing:border-box; border:1px solid #34435e; border-radius:16px; background:#0d1728; color:white; box-shadow:0 20px 70px #0008; overflow:hidden; display:flex; flex-direction:column; }
+.support-dock .support-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
+.support-panel__header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid #34435e;flex:none; }
+.support-panel__header button,.support-panel button { min-height:44px;min-width:44px; }
+.support-panel__body { padding:12px;overflow:auto;flex:1;min-height:0;font-size:14px;line-height:1.5; }
+.support-panel__actions { display:flex;flex-wrap:wrap;gap:12px;margin-block:12px; }
+.support-panel__actions button { background:#0066ff;color:white;border:0;border-radius:10px;padding:10px 16px; }
+.support-panel__actions button:disabled { opacity:.45;cursor:not-allowed; }
+.support-dock .ev-header-button,.support-dock .ev-send-button { width:44px;height:44px;flex:none; }
+.support-dock .ev-chat-footer textarea { font-size:16px;min-width:0; }
+.support-dock .ev-chat-messages { overscroll-behavior:contain; }
+@media(max-width:600px) {
+ .support-dock { right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px)); }
+ .support-dock .ev-chat-window,.support-dock .support-panel { right:12px;left:auto;bottom:calc(128px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - 24px);height:min(400px,calc(var(--support-vh,100dvh) - 152px - env(safe-area-inset-bottom))); }
+ .support-dock .support-panel { height:min(280px,calc(var(--support-vh,100dvh) - 152px - env(safe-area-inset-bottom))); }
+}
+/* Keep panels compact on short landscape and zoomed laptop screens. */
+@media(max-height:560px) and (min-width:601px) {
+ .support-dock .ev-chat-window,.support-dock .support-panel { left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--support-footprint) + 12px);bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - var(--support-footprint) - 40px);height:min(360px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
+ .support-dock .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
+}
+.support-dock[data-keyboard="true"] .ev-chat-window,.support-dock[data-keyboard="true"] .support-panel { left:auto;right:calc(12px + var(--support-footprint) + 12px);bottom:calc(12px + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - var(--support-footprint) - 40px);height:min(360px,calc(var(--support-vh,100dvh) - 32px)); }
+.support-dock[data-keyboard="true"] .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px)); }
+.support-dock .whatsapp-smart-chat { background:#25d366;border-color:#ffffff35; }
+.support-dock .ev-chat-window { animation:supportFadeIn .18s ease-out; }
+@keyframes supportFadeIn { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .support-dock *, .support-dock *::before { animation:none !important;transition:none !important; } }
+
+/* RAG is the left-hand neighbour of the mic; WhatsApp stays directly above the mic. */
+.support-dock .ev-chat-launcher:hover { transform:none; }
+@media(max-width:360px) {
+ .support-dock[data-keyboard="true"] .ev-chat-header-logo { display:none; }
+ .support-dock[data-keyboard="true"] .ev-chat-agent>div { min-width:0; }
+ .support-dock[data-keyboard="true"] .ev-chat-title { font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+}

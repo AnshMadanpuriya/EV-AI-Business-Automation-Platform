@@ -1,25 +1,44 @@
-#tataev-voice-agent {
-  position: fixed !important;
-  inset: 0 !important;
-  --tataev-voice-right: 24px;
-  --tataev-voice-bottom: 20px;
-  z-index: 100000 !important;
-  width: auto !important;
-  height: auto !important;
-  margin: 0 !important;
-  overflow: visible !important;
-  pointer-events: none !important;
-  opacity: 1;
-  transition: opacity 0.18s ease;
-}
+.support-dock .eva-voice-panel { height:min(340px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); background:radial-gradient(ellipse at 50% 30%,#13335699,transparent 66%),#0a1424;border-color:#456b9670; }
+.eva-voice-header { padding:10px 12px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff0d;flex:none;gap:8px; }
+.eva-voice-brand,.eva-voice-header-actions { display:flex;align-items:center;gap:9px; }
+.eva-voice-avatar { height:34px;width:34px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1c78ed,#5e4ce4);color:white;box-shadow:inset 0 0 0 1px #ffffff26; }
+.eva-voice-brand strong { display:block;letter-spacing:.08em;font-size:14px;color:#edf6ff; }
+.eva-voice-brand div>span { display:block;color:#8ea7c6;font-size:11px;margin-top:1px; }
+.eva-voice-timer { color:#92e9d3;font:12px ui-monospace,monospace; }
+.support-dock .eva-icon-button { width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:#ffffff06;border:1px solid #ffffff12;color:#aac0da;cursor:pointer;transition:background .15s,color .15s; }
+.support-dock .eva-icon-button:hover,.support-dock .eva-icon-button[aria-pressed=true] { background:#1f477a80;color:#eaf4ff; }
+.support-dock .eva-icon-button:focus-visible,.support-dock .eva-call-button:focus-visible { outline:2px solid #69d5ff;outline-offset:2px; }
+.eva-voice-content { flex:1;min-height:0;overflow:auto;padding:10px 14px;overscroll-behavior:contain; }
+.eva-voice-stage { min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px; }
+.eva-voice-orb { position:relative;isolation:isolate;width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 22%,#80e5ff,#197de8 48%,#4d4ed1);color:white;box-shadow:0 0 0 7px #4585ff0c,0 8px 25px #002d5a90,inset 0 0 0 1px #ffffff45; }
+.eva-voice-orb span { position:absolute;inset:-7px;border:1px solid #72ccff2b;border-radius:50%;pointer-events:none;opacity:0; }
+.eva-voice-orb.is-connected span { opacity:.5; }
+.eva-voice-orb.is-speaking span { animation:evaRipple 1.6s ease-out infinite; }
+.eva-voice-orb span:nth-of-type(2) { animation-delay:.5s; }
+.eva-voice-orb span:nth-of-type(3) { animation-delay:1s; }
+.eva-voice-status { margin:2px 0 0;font-size:15px;font-weight:650;color:#e8f4ff;text-align:center; }
+.eva-voice-hint { margin:0;color:#93abc6;font-size:12px;line-height:1.5;text-align:center; }
+.eva-voice-footer { padding:8px 12px 10px;border-top:1px solid #ffffff0d;flex:none; }
+.eva-call-controls { display:flex;gap:8px;align-items:center; }
+.support-dock .eva-call-button { display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;min-width:0;flex:1;padding:10px 14px;border:1px solid #76b9ff40;border-radius:12px;background:linear-gradient(110deg,#1674f1,#4c54db);color:white;font-size:14px;font-weight:650;cursor:pointer;box-shadow:0 5px 15px #081d4b66; }
+.support-dock .eva-call-button:hover { filter:brightness(1.12); }
+.support-dock .eva-call-button.is-end { background:#a02e48;border-color:#e2647c80; }
+.support-dock .eva-call-button:disabled { opacity:.5;cursor:wait; }
+.eva-voice-privacy { display:flex;align-items:center;justify-content:center;gap:5px;margin:8px 0 0;color:#8099b6;font-size:10px;line-height:1.4; }
+.eva-transcript { height:100%;min-height:90px;overflow:auto;overscroll-behavior:contain; }
+.eva-transcript p { width:92%;padding:8px 10px;border-radius:10px;background:#132943;margin:0 0 8px;font-size:12px;line-height:1.5;color:#dbeafd;overflow-wrap:anywhere; }
+.eva-transcript p.from-user { margin-left:auto;background:#17457b; }
+.eva-transcript strong { display:block;font-size:10px;color:#85ceff;margin-bottom:3px; }
+.eva-transcript .eva-empty-transcript { background:none;color:#8fa8c6;text-align:center;margin:22px auto; }
+.eva-voice-error { margin:8px 0 0;padding:8px 10px;border:1px solid #d7a14d44;border-radius:9px;background:#92630a14;color:#ffd595;font-size:12px;line-height:1.5; }
+@keyframes evaRipple { from { transform:scale(.95);opacity:.7; } to { transform:scale(1.4);opacity:0; } }
+@media(max-width:600px) { .support-dock .eva-voice-panel { height:min(320px,calc(var(--support-vh,100dvh) - 152px - env(safe-area-inset-bottom))); } }
+@media(max-height:560px) { .support-dock .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }.eva-voice-orb { width:52px;height:52px; } }
+.support-dock[data-keyboard=true] .eva-voice-panel { height:min(300px,calc(var(--support-vh,100dvh) - 32px)); }
+@media(prefers-reduced-motion:reduce) { .eva-voice-orb span { animation:none!important; }.eva-icon-button { transition:none!important; } }
 
-#tataev-voice-agent[data-initial-state='loading'] {
-  opacity: 0;
-}
-
-@media (max-width: 720px) {
-  #tataev-voice-agent {
-    --tataev-voice-right: 18px;
-    --tataev-voice-bottom: 16px;
-  }
+@media(max-width:360px) {
+ .support-dock[data-keyboard="true"] .eva-voice-avatar { display:none; }
+ .support-dock[data-keyboard="true"] .eva-call-button { padding:10px 8px;gap:6px; }
+ .support-dock[data-keyboard="true"] .eva-call-button span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
 }

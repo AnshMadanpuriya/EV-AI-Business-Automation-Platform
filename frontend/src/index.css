@@ -113,7 +113,7 @@ input[type=number] { -moz-appearance: textfield; }
 .premium-hero__nav button b { color:#9aa7b9; font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
 .premium-hero__nav i { display:block; height:2px; margin-top:8px; background:rgba(255,255,255,.2); position:relative; overflow:hidden; }
 .premium-hero__nav .is-active { color:#fff; }
-.premium-hero__nav .is-active i::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:left; animation:heroProgress 6.5s linear; }
+.premium-hero__nav .is-active i::after { content:''; position:absolute; inset:0; background:#fff; transform-origin:left; animation:heroProgress 3s linear; }
 .premium-hero__scroll span { display:inline-block; margin-left:12px; animation:scrollBounce 1.8s ease-in-out infinite; }
 @keyframes heroProgress { from{transform:scaleX(0)} to{transform:scaleX(1)} }
 @keyframes scrollBounce { 50%{transform:translateY(5px)} }
@@ -129,7 +129,8 @@ input[type=number] { -moz-appearance: textfield; }
   .premium-hero__visual { inset:-5% -8% -8%; }
   .premium-hero__image { background-position:68% center; }
   .premium-hero__shade { background:linear-gradient(90deg,rgba(3,7,14,.95),rgba(3,7,14,.42)),linear-gradient(0deg,rgba(3,7,14,.95),transparent 60%); }
-  .premium-hero__content { padding:92px 20px 22px; }
+  /* Keep slide navigation above the two-row floating support controls. */
+  .premium-hero__content { padding:92px 20px calc(132px + env(safe-area-inset-bottom)); }
   .premium-hero__copy { width:100%; margin:clamp(42px,10vh,82px) 0 auto; }
   .premium-hero h1 { font-size:clamp(43px,13vw,64px); max-width:580px; }
   .premium-hero__copy p { color:#d0d6df; }
@@ -170,7 +171,7 @@ input[type=number] { -moz-appearance: textfield; }
   .feature-showcase { padding:88px 18px; }
   .feature-showcase__grid { grid-template-columns:1fr; }
   .feature-showcase__card { min-height:220px; }
-  .premium-hero__nav button b { display:none; }
+  .premium-hero__nav button b { display:inline; }
 }
 
 /* Connected conversion journey */
@@ -246,4 +247,82 @@ input[type=number] { -moz-appearance: textfield; }
     linear-gradient(rgba(0,102,255,0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0,102,255,0.05) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* Usable navigation and forms at phone widths, including the on-screen keyboard. */
+.landing-menu-toggle { display:none; background:#0d1422; color:white; border:1px solid #1a2540; border-radius:8px; min-width:44px; min-height:44px; }
+.landing-mobile-menu { display:none; padding:12px 24px; background:#0d1422; border-bottom:1px solid #1a2540; }
+.landing-mobile-menu button { display:block; width:100%; text-align:left; color:#e8edf5; padding:12px 0; background:none; border:0; text-transform:capitalize; }
+:focus-visible { outline:2px solid #00d4ff !important; outline-offset:3px; }
+button, a, input, textarea, select { touch-action:manipulation; }
+section[id] { scroll-margin-top:80px; }
+@media (max-width:900px) {
+  .landing-nav-links { display:none !important; }
+  .landing-menu-toggle,.landing-mobile-menu { display:block; }
+}
+@media (max-width:600px) {
+  .contact-form-grid,.booking-form-grid { grid-template-columns:minmax(0,1fr) !important; }
+  input,textarea,select { font-size:16px !important; min-width:0; }
+  .ev-chat-footer textarea { font-size:16px; }
+  .premium-hero__scroll { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+@media (max-width:1023px) {
+  .conversation-layout { height:auto !important; min-height:0 !important; }
+  .conversation-layout > div { min-width:0; max-height:70dvh; }
+  .conversation-layout .text-sm { overflow-wrap:anywhere; }
+}
+/* Grid children must shrink to the viewport; slide-in animation stays inside its section. */
+#calculator { overflow:clip; }
+#calculator > div > div > div { min-width:0; }
+.voice-showcase__layout > *, .contact-form-grid > *, .booking-form-grid > * { min-width:0; }
+@media (max-width:600px) {
+  .feature-showcase__orb,.how-showcase__orb,.voice-showcase__halo { display:none; }
+  #calculator { padding-inline:18px !important; }
+}
+
+/* Fast carousel: keep controls stable and preserve native vertical scrolling. */
+.premium-hero { touch-action:pan-y pinch-zoom; }
+.premium-hero:focus-visible { outline:2px solid #27d8ff;outline-offset:-3px; }
+.premium-hero__content { pointer-events:none; }
+.premium-hero__content button { pointer-events:auto; }
+.premium-hero__copy { position:relative; }
+.premium-hero__nav button { min-height:44px;min-width:0; }
+.premium-hero__nav button b { font-size:10px;letter-spacing:.025em; }
+.premium-hero[data-paused="true"] .premium-hero__nav .is-active i::after { animation-play-state:paused; }
+@media(max-width:760px) {
+ .premium-hero__footer { gap:10px; }
+ .premium-hero__nav { gap:6px;min-width:0; }
+ .premium-hero__nav button span { flex-direction:column;align-items:flex-start;gap:3px; }
+ .premium-hero__nav button b { font-size:9px;letter-spacing:0; }
+ .premium-hero__copy { margin-top:26px; }
+}
+@media(max-width:380px) and (max-height:740px) {
+ .premium-hero__copy { margin-top:18px; }
+ .premium-hero h1 { font-size:36px;margin:16px 0 18px; }
+ .premium-hero__copy p { font-size:14px;line-height:1.55;margin-bottom:24px; }
+ .premium-hero__actions { gap:8px; }
+ .premium-hero__actions button { min-height:48px;padding-inline:14px;font-size:14px; }
+ .premium-hero__footer { margin-top:18px; }
+}
+
+/* Keep every caption mounted in one grid: the CTA never jumps.
+   Fade the old copy out before revealing the next one to avoid doubled text. */
+.premium-hero__text-stack { display:grid; }
+.premium-hero__text-slide {
+ grid-area:1/1; min-width:0; opacity:0; pointer-events:none;
+ transform:translateY(-6px);
+ transition:opacity .3s ease-in-out,transform .3s ease-in-out;
+}
+.premium-hero__text-slide.is-active {
+ opacity:1; pointer-events:auto; transform:translateY(0);
+ transition:opacity .75s ease-in-out .3s,transform .9s cubic-bezier(.22,1,.36,1) .3s;
+}
+/* A short opacity dissolve is retained when spatial animation is reduced.
+   This more specific rule overrides the global reduced-motion transition reset. */
+@media(prefers-reduced-motion:reduce) {
+ .premium-hero__text-slide { transform:none!important;transition:opacity .3s ease-in-out!important; }
+ .premium-hero__text-slide.is-active { transition:opacity .75s ease-in-out .3s!important; }
 }
