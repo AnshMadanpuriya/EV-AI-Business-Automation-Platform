@@ -173,3 +173,17 @@ test('readiness fails while storage is unavailable and unknown APIs return JSON'
     assert.equal(response.status, 404); assert.equal((await response.json()).success, false);
   });
 });
+test('HTTPS tunnel browser origins work without trusting spoofed forwarding headers', async () => {
+  await withServer(async baseUrl => {
+    const publicOrigin = baseUrl.replace('http:', 'https:');
+    const allowed = await fetch(`${baseUrl}/api/health`, { headers: { Origin: publicOrigin, 'Sec-Fetch-Site': 'same-origin' } });
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.headers.get('access-control-allow-origin'), publicOrigin);
+    for (const headers of [
+      { Origin: publicOrigin },
+      { Origin: publicOrigin, 'Sec-Fetch-Site': 'cross-site' },
+      { Origin: 'https://unknown.example', 'Sec-Fetch-Site': 'same-origin' },
+      { Origin: 'https://unknown.example', 'X-Forwarded-Host': 'unknown.example', 'X-Forwarded-Proto': 'https' },
+    ]) assert.equal((await fetch(`${baseUrl}/api/health`, { headers })).status, 403);
+  });
+});

@@ -53,3 +53,11 @@ Use this as a tested pilot candidate. Complete the following acceptance checks o
 5. Confirm current catalogue, price and charging-data provenance. Directory operation reports are not guarantees of charger availability or a sales quotation.
 
 The updater preserves real env files, service-account credentials, user accounts, database contents, the user's rag_chain.py and the local GitHub Actions workflow. It does not silently switch databases, replace credentials or delete customer records.
+
+## Live follow-up — 4 December 2026 (IST)
+
+The owner supplied a new active Quick Tunnel. Direct live checks returned readiness/database connected, Tata Nexon search results, a Tata/MG comparison, and two charging stations in provider mode with stale=false near central Indore. The Python assistant status reported reachable/ready. Unauthenticated leads, bookings and owner analytics returned 401; no customer records were read or changed. The approximately 7–9 second remote round trips include the temporary tunnel and are not local API latency measurements.
+
+Live browser inspection exposed a deployment gap: HTML returned 200, while module/CSS requests carrying the actual HTTPS Origin were rejected with 403. The Node origin server sees HTTP behind the tunnel. The repair accepts only browser-declared same-origin HTTPS requests matching the exact request Host; unrelated hosts, cross-site metadata and spoofed forwarding headers remain rejected. Explicitly configured origins and trusted-proxy configuration continue to work. Older browsers without Fetch Metadata must use an explicitly configured public origin or a correctly configured trusted proxy.
+
+A dedicated browser regression routes a public HTTPS page, its module assets and a chat POST through the actual HTTP test server. This deployment check supplements the earlier LAN HTTP and layout tests. Real voice/WhatsApp/Sheets delivery and physical-device acceptance remain separate checks.

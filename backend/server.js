@@ -87,7 +87,12 @@ app.use(helmet({
 app.use(cors((req, done) => done(null, {
   origin(origin, callback) {
     const sameOrigin = `${req.protocol}://${req.get('host')}`;
-    if (!origin || origin === sameOrigin || allowedOrigins.includes(origin)) return callback(null, true);
+    // A TLS tunnel reaches this server over HTTP. Browser-controlled Fetch
+    // Metadata proves the request is from that same public HTTPS authority;
+    // do not trust arbitrary X-Forwarded-* headers or allow other origins.
+    const samePublicHttpsOrigin = req.get('sec-fetch-site') === 'same-origin'
+      && origin === `https://${req.get('host')}`;
+    if (!origin || origin === sameOrigin || samePublicHttpsOrigin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(Object.assign(new Error('Origin is not allowed by CORS'), { status: 403 }));
   },
   credentials: true,
