@@ -11,6 +11,7 @@ This review targets the existing single-dealership application on PR #5. Source 
 - Prevented old lead, booking and conversation filter responses from replacing a newer view. Resetting chat aborts the previous request and clears the old save status. Closing a voice panel does not wait for a stalled provider; late connections after unmount are ended.
 - Public contact, booking and lead submissions no longer overwrite an existing CRM record merely by claiming its email or phone. New unverified requests are separate intake records for staff review; staff's authenticated identity-merge/edit flow remains available. Chat contact capture is scoped to the opaque chat session. New booking intakes are cleaned up after a confirmed failed booking insert only if no booking references them.
 - Concurrent retries of the same chat message return the committed answer and store only one message pair. Corrected the combination of lead-attention and search filters. Increased mobile map zoom targets to 44px.
+- Reserved mobile hero space above the floating support controls so they cannot cover the three slide tabs. Browser geometry checks include the visible slide controls as well as the launchers and open panels.
 - Updated the router lockfile from the audited vulnerable version to compatible 7.18.7. Production-dependency audits report zero advisories at review time; this does not replace later security updates.
 
 ## Module coverage

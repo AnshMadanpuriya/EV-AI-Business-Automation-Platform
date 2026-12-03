@@ -129,7 +129,8 @@ input[type=number] { -moz-appearance: textfield; }
   .premium-hero__visual { inset:-5% -8% -8%; }
   .premium-hero__image { background-position:68% center; }
   .premium-hero__shade { background:linear-gradient(90deg,rgba(3,7,14,.95),rgba(3,7,14,.42)),linear-gradient(0deg,rgba(3,7,14,.95),transparent 60%); }
-  .premium-hero__content { padding:92px 20px 22px; }
+  /* Keep slide navigation above the two-row floating support controls. */
+  .premium-hero__content { padding:92px 20px calc(132px + env(safe-area-inset-bottom)); }
   .premium-hero__copy { width:100%; margin:clamp(42px,10vh,82px) 0 auto; }
   .premium-hero h1 { font-size:clamp(43px,13vw,64px); max-width:580px; }
   .premium-hero__copy p { color:#d0d6df; }

@@ -20,6 +20,11 @@ for(const [width,height] of [[320,640],[360,740],[390,844],[768,320],[844,390],[
   await page.setViewportSize({width,height});await page.goto('/');
   await expect(page.locator('.ev-chat-launcher')).toBeVisible();
   await inspectDock(page,width,height);
+  const slideControls=await page.locator('.premium-hero__nav').boundingBox();
+  if(width<=760 && slideControls.y<height && slideControls.y+slideControls.height>0){
+   for(const selector of ['.ev-chat-launcher','.support-voice-launcher','.whatsapp-smart-chat'])
+    expect(overlaps(slideControls,await page.locator(selector).boundingBox())).toBe(false);
+  }
   await page.locator('.support-voice-launcher').click();
   await expect(page.getByRole('dialog',{name:'Voice assistant',exact:true})).toBeVisible();
   await inspectDock(page,width,height);
