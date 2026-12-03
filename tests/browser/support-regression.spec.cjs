@@ -93,25 +93,20 @@ test('LAN HTTP loads homepage and sends and resets real chat without secure UUID
  }finally{await context.close();}
 });
 test('HTTPS tunnel serves module assets and chat through an HTTP origin server',async({browser})=>{
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ // Only this disposable test certificate is self-signed; production TLS is untouched.
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,ignoreHTTPSErrors:true});
  const page=await context.newPage();const errors=[];let chatOrigin;
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',async route=>{
-  const request=route.request(),url=new URL(request.url());
-  if(url.hostname!=='ev-tunnel.test')return route.abort();
-  const headers={...request.headers(),host:url.host};
-  if(url.pathname==='/api/chat')chatOrigin=headers.origin;
-  const response=await route.fetch({url:'http://127.0.0.1:5099'+url.pathname+url.search,headers});
-  return route.fulfill({response});
- });
+ page.on('request',request=>{if(new URL(request.url()).pathname==='/api/chat')chatOrigin=request.headers().origin;});
+ await page.route('**/*',route=>route.request().url().startsWith('https://127.0.0.1:5100/')?route.continue():route.abort());
  try{
-  await page.goto('https://ev-tunnel.test:5099/');
+  await page.goto('https://127.0.0.1:5100/');
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
   await page.locator('.ev-chat-launcher').click();
   const chat=page.locator('.ev-chat-window');
   await chat.locator('textarea').fill('How do I charge an EV?');await chat.locator('textarea').press('Enter');
   await expect(chat.locator('.ev-message-row.assistant')).toHaveCount(2);
-  expect(chatOrigin).toBe('https://ev-tunnel.test:5099');
+  expect(chatOrigin).toBe('https://127.0.0.1:5100');
   expect(errors).toEqual([]);
  }finally{await context.close();}
 });
