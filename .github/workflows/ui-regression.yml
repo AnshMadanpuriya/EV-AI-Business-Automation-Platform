@@ -35,7 +35,15 @@ jobs:
       - run: npm run build
         env:
           REACT_APP_API_URL: ''
-      - run: npx playwright install --with-deps chromium
+      - name: Select installed Chrome or install Chromium
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+            google-chrome --version
+          else
+            npx playwright install --with-deps chromium
+          fi
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: always()
