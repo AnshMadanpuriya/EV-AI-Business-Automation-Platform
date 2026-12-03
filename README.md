@@ -38,7 +38,7 @@ node scripts/validate-source.cjs
 python -m unittest discover -s rag-service/tests
 ```
 
-Install the Playwright browser once with `npx playwright install chromium`. On this review environment, the standalone browser download was blocked; browser QA was performed through the hosted test browser instead. The included Playwright suite is not represented as passing here. Python contract tests need FastAPI, Pydantic 2 and httpx and stub the model provider. They do not verify a live LLM or retrieval quality. `npm run verify` runs source validation, Node and frontend tests, isolated MongoDB integration checks, publishing-policy checks and the production build. Playwright is a separate optional check. Python API/domain tests also run separately.
+Install the Playwright browser once with `npx playwright install chromium`. The review workflow runs the isolated browser suite and uploads screenshots/results for each published revision. See [the showroom readiness review](docs/SHOWROOM_READINESS_REVIEW_2026-12-03.md) and the matching GitHub Actions run for module coverage and remaining live-provider acceptance checks. Browser viewport tests do not establish physical iPhone/Android performance or delivery to a real notification provider. Python API/Windows UTF-8 contract tests stub the model provider; they do not certify live retrieval quality. `npm run verify` runs source, backend/frontend, isolated MongoDB integration, workflow checks and build. Playwright and Python tests also run in the review workflow.
 
 ## Structure
 
@@ -50,7 +50,7 @@ Install the Playwright browser once with `npx playwright install chromium`. On t
 - `scripts/`: setup, owner provisioning, diagnostics and syntax checks.
 - `tests/`: isolated integration, browser and benchmark scenarios.
 
-Customer dashboard, catalogue/pricing and authenticated voice/Sheets booking features from commit `71bdf9f` are retained. The v2 updater also preserves the two reported local edits.
+Customer dashboards, EV catalogue and authenticated voice/Sheets booking features are retained. Software subscriptions are outside the showroom customer journey. Public submissions create separate intakes rather than replacing staff-managed contacts based on an unverified email or phone; staff can review and merge records. Reviewed updaters preserve local env files and the user-owned Python RAG chain.
 
 The old nested `tata-motors-ev/`, unused MVC auth routes and unused frontend components were retired so there is one supported application path.
 

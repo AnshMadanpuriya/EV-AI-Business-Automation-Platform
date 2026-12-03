@@ -16,7 +16,7 @@ test('website and authenticated voice requests enter the same durable sheet queu
   Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, value: 1 });
   const saved = [];
   t.mock.method(Lead, 'findOne', async () => null);
-  t.mock.method(Lead, 'findOneAndUpdate', async () => ({ _id: new mongoose.Types.ObjectId() }));
+  t.mock.method(Lead, 'create', async () => ({ _id: new mongoose.Types.ObjectId() }));
   t.mock.method(Booking, 'findOne', async filter => filter.idempotencyKey ? saved.find(b => b.idempotencyKey === filter.idempotencyKey) : null);
   t.mock.method(Booking, 'create', async values => {
     const doc = new Booking(values);

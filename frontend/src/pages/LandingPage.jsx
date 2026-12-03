@@ -1,3 +1,4 @@
+import { calculateEmi } from '../utils/loanMath';
 import Hero from '../components/Landing/Hero';
 import { VOICE_AGENT_ID } from '../utils/config';
 import React, { useState, useEffect, useRef } from 'react';
@@ -185,14 +186,14 @@ function Navbar() {
 // ============================================================
 function Features() {
   const items = [
-    { icon: '🎙️', title: 'AI Voice Calling', desc: 'Natural inbound and outbound conversations that sound helpful—not scripted.', color: '#3B82F6' },
-    { icon: '💬', title: 'Omni-Channel Chat', desc: 'One consistent assistant across your website, WhatsApp, and SMS.', color: '#22D3EE' },
-    { icon: '📅', title: 'Smart Booking', desc: 'Turn customer intent into confirmed test rides and service appointments.', color: '#34D399' },
-    { icon: '⚡', title: 'Lead Qualification', desc: 'Detect high-intent conversations and route the right leads instantly.', color: '#FBBF24' },
+    { icon: '🎙️', title: 'Talk to EVA', desc: 'Ask EV questions by voice when calling is available.', color: '#3B82F6' },
+    { icon: '💬', title: 'EV chat assistance', desc: 'Ask about models, range, battery care and ownership.', color: '#22D3EE' },
+    { icon: '📅', title: 'Test-drive requests', desc: 'Choose an EV and request a test drive. The showroom confirms your slot.', color: '#34D399' },
+    { icon: '⚡', title: 'Compare your options', desc: 'Compare vehicle specifications before making your shortlist.', color: '#FBBF24' },
     { icon: '🔋', title: 'Charging Support', desc: 'Resolve everyday battery, charging, and station questions around the clock.', color: '#A78BFA' },
-    { icon: '📊', title: 'Live Analytics', desc: 'Track response time, conversion performance, and campaign outcomes.', color: '#F472B6' },
-    { icon: '🔗', title: 'CRM Integration', desc: 'Send enriched lead data to your CRM automatically through n8n.', color: '#FB923C' },
-    { icon: '🕐', title: 'Always On', desc: 'Fast, consistent assistance with no missed follow-up—even after hours.', color: '#2DD4BF' },
+    { icon: '📊', title: 'Plan your budget', desc: 'Estimate your monthly EMI using your own quotation and loan terms.', color: '#F472B6' },
+    { icon: '🔗', title: 'Showroom assistance', desc: 'Send a question to the showroom team for personal assistance.', color: '#FB923C' },
+    { icon: '🕐', title: 'Charging locations', desc: 'Find nearby charging stations and check reported connector details.', color: '#2DD4BF' },
   ];
 
   const ref = useRef(null);
@@ -206,9 +207,9 @@ function Features() {
 
         {/* Header */}
         <AnimatedSection className="feature-showcase__header">
-          <div className="feature-showcase__label"><span />Platform capabilities<span /></div>
-          <h2>Every EV conversation.<br /><em>One intelligent system.</em></h2>
-          <p>Connect voice, chat, bookings, automation, and analytics in a customer journey that never loses momentum.</p>
+          <div className="feature-showcase__label"><span />Explore EV ownership<span /></div>
+          <h2>Your next electric journey.<br /><em>Made easier.</em></h2>
+          <p>Explore vehicles, plan charging and financing, and connect with the showroom when you are ready.</p>
         </AnimatedSection>
 
         {/* Staggered grid */}
@@ -245,9 +246,9 @@ function Features() {
 // ============================================================
 function HowItWorks() {
   const steps = [
-    { num: '01', icon: '💬', title: 'Customer Reaches Out', desc: 'Chat, voice, or WhatsApp activates the AI instantly—without queues or missed intent.', color: '#32B7FF' },
-    { num: '02', icon: '🧠', title: 'AI Processes via n8n', desc: 'Intent, context, and lead signals move through the right automation in seconds.', color: '#A78BFA' },
-    { num: '03', icon: '✅', title: 'Lead Captured & Converted', desc: 'Bookings are confirmed, lead data is saved, and hot prospects reach your team.', color: '#35E6A7' },
+    { num: '01', icon: '💬', title: 'Explore and ask', desc: 'Browse models and ask about the features that matter to you.', color: '#32B7FF' },
+    { num: '02', icon: '🧠', title: 'Compare and plan', desc: 'Compare specifications, estimate your EMI and check charging options.', color: '#A78BFA' },
+    { num: '03', icon: '✅', title: 'Request a test drive', desc: 'Submit your preferred time. The showroom team confirms the next step.', color: '#35E6A7' },
   ];
 
   const ref = useRef(null);
@@ -270,10 +271,10 @@ function HowItWorks() {
         <AnimatedSection className="how-showcase__header">
           <div className="how-showcase__label"><span />How It Works<span /></div>
           <h2>
-            From inquiry to conversion in{' '}
+            From exploring to a test drive in{' '}
             <span>3 steps</span>
           </h2>
-          <p>Every interaction moves through one connected, visible customer journey.</p>
+          <p>Take the next step at your own pace.</p>
         </AnimatedSection>
 
         <motion.div
@@ -320,12 +321,12 @@ function HowItWorks() {
 // ============================================================
 function VoiceAgentSection() {
   const capabilities = [
-    'Book test rides by just speaking',
-    'Get real-time EV range & pricing',
-    'Resolve charging issues instantly',
-    'Schedule service appointments',
-    'Qualify and capture your details',
-    'Escalate to human agent if needed',
+    'Ask how to request a test drive',
+    'Understand model range and reference prices',
+    'Understand charging and battery basics',
+    'Ask the showroom about service support',
+    'Plan the next step in your EV journey',
+    'Contact the showroom for personal assistance',
   ];
 
   const ref = useRef(null);
@@ -347,14 +348,14 @@ function VoiceAgentSection() {
         <AnimatedSection className="voice-showcase__header">
           <div className="voice-showcase__badge">
             <span />
-            {VOICE_AGENT_ID ? 'Voice AI · Configured' : 'Voice assistant · Preview'}
+            {VOICE_AGENT_ID ? 'Voice assistance' : 'Voice assistant'}
           </div>
           <h2>
             Talk to our AI Agent —{' '}
             <span>Right Now</span>
           </h2>
           <p>
-            Powered by ElevenLabs ConvAI. Have a real voice conversation — no typing needed.
+            Ask EV questions naturally. Microphone access starts only when you choose to call.
           </p>
         </AnimatedSection>
 
@@ -368,23 +369,23 @@ function VoiceAgentSection() {
             whileHover={{ y: -7, rotateY: 1.2, transition: { duration: 0.3 } }}
             className="voice-showcase__widget"
           >
-            <div style={{ padding: '16px 20px', background: 'rgba(255,107,0,0.04)', borderBottom: '1px solid rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 20px', background: 'rgba(0,102,255,0.06)', borderBottom: '1px solid rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 40, height: 40, background: 'rgba(255,107,0,0.15)', border: '1px solid rgba(255,107,0,0.3)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎙️</div>
+                <div style={{ width: 40, height: 40, background: 'rgba(0,102,255,0.15)', border: '1px solid rgba(255,107,0,0.3)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎙️</div>
                 <div>
                   <div style={{ fontWeight: 700, color: 'white', fontSize: 14 }}>TataEV Voice Agent</div>
-                  <div style={{ fontSize: 10, color: '#FF8C40' }}>Powered by ElevenLabs ConvAI</div>
+                  <div style={{ fontSize: 10, color: '#87B9FF' }}>EV voice assistance</div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, background: '#00FF88', borderRadius: '50%', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-                <span style={{ fontSize: 10, color: '#00FF88' }}>{VOICE_AGENT_ID ? 'Configured' : 'Preview'}</span>
+                <span style={{ fontSize: 10, color: '#00FF88' }}>{VOICE_AGENT_ID ? 'Voice enabled' : 'Use chat for assistance'}</span>
               </div>
             </div>
             <div style={{ padding: 20, background: '#080C14', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 3, height: 48 }}>
                 {[30,55,80,60,90,45,70,85,40,65,50,75,35,90,60].map((h, i) => (
-                  <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(255,107,0,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
+                  <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(0,102,255,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
                 ))}
               </div>
               <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>{VOICE_AGENT_ID ? 'Open the microphone button, then choose “Start call”' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
@@ -399,7 +400,7 @@ function VoiceAgentSection() {
             className="voice-showcase__copy"
           >
             <h3 style={{ fontSize: 'clamp(22px,3vw,32px)', fontWeight: 800, color: 'white', marginBottom: 24 }}>
-              Just speak naturally —<br /><span style={{ color: '#9CA3AF' }}>the AI handles the rest</span>
+              Just speak naturally —<br /><span style={{ color: '#9CA3AF' }}>explore EV ownership together</span>
             </h3>
             <motion.div
               variants={staggerContainer}
@@ -417,7 +418,7 @@ function VoiceAgentSection() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
               {[['Voice','Optional service'],['Chat','EV guidance'],['Team','Human follow-up']].map(([v,l]) => (
                 <div key={l} style={{ background: '#0D1422', border: '1px solid #1A2540', borderRadius: 12, padding: 14, textAlign: 'center' }}>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: '#FF8C40' }}>{v}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: '#87B9FF' }}>{v}</div>
                   <div style={{ fontSize: 10, color: '#6B7280', marginTop: 3 }}>{l}</div>
                 </div>
               ))}
@@ -435,45 +436,18 @@ function VoiceAgentSection() {
 function CostCalculator() {
   const defaults = { vehiclePrice: 1499000, downPayment: 299800, interestRate: 9.25, tenureYears: 5 };
 
-  const calculateEmi = (values) => {
-    const vehiclePrice = Math.max(Number(values.vehiclePrice) || 0, 0);
-    const downPayment = Math.min(Math.max(Number(values.downPayment) || 0, 0), vehiclePrice);
-    const annualRate = Math.max(Number(values.interestRate) || 0, 0);
-    const months = Math.max(Math.round((Number(values.tenureYears) || 1) * 12), 1);
-    const loanAmount = Math.max(vehiclePrice - downPayment, 0);
-    const monthlyRate = annualRate / 1200;
-    const growth = Math.pow(1 + monthlyRate, months);
-    const monthlyEmi = loanAmount === 0
-      ? 0
-      : monthlyRate === 0
-        ? loanAmount / months
-        : (loanAmount * monthlyRate * growth) / (growth - 1);
-    const totalLoanPayment = monthlyEmi * months;
-    const totalInterest = Math.max(totalLoanPayment - loanAmount, 0);
-
-    return {
-      vehiclePrice,
-      downPayment,
-      downPaymentPercent: vehiclePrice ? (downPayment / vehiclePrice) * 100 : 0,
-      loanAmount,
-      annualRate,
-      months,
-      monthlyEmi,
-      totalInterest,
-      totalLoanPayment,
-      totalOutflow: downPayment + totalLoanPayment,
-      suggestedIncome: monthlyEmi / 0.4,
-    };
-  };
-
   const [form, setForm] = useState(defaults);
   const [result, setResult] = useState(() => calculateEmi(defaults));
+  const [calculationError, setCalculationError] = useState('');
   const [calculationKey, setCalculationKey] = useState(0);
   const set = key => event => setForm(previous => ({ ...previous, [key]: event.target.value }));
   const fmt = value => Math.round(Number(value) || 0).toLocaleString('en-IN');
 
   const calculate = () => {
-    setResult(calculateEmi(form));
+    const next = calculateEmi(form);
+    if (!next) { setCalculationError('Enter a valid vehicle price, a down payment within that price, and an annual rate from 0 to 100%. The previous estimate remains below.'); return; }
+    setCalculationError('');
+    setResult(next);
     setCalculationKey(key => key + 1);
   };
 
@@ -518,7 +492,7 @@ function CostCalculator() {
           <AnimatedSection variants={fadeLeft} style={{ background: '#0D1422', border: '1px solid rgba(0,212,255,0.2)', borderRadius: 18, padding: 'clamp(20px,3vw,30px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
               <span style={{ fontSize: 24 }}>🚙</span>
-              <div><div style={{ fontWeight: 700, color: 'white', fontSize: 15 }}>Loan details</div><div style={{ fontSize: 11, color: '#7C8AA5' }}>Use the latest on-road quotation from your dealer</div></div>
+              <div><div style={{ fontWeight: 700, color: 'white', fontSize: 15 }}>Loan details</div><div style={{ fontSize: 11, color: '#7C8AA5' }}>Example values shown. Enter your actual dealer quote and lender terms.</div></div>
             </div>
             {numberInput('EV on-road price', 'vehiclePrice', '₹', null, 1000)}
             {numberInput('Down payment', 'downPayment', '₹', null, 1000)}
@@ -537,6 +511,7 @@ function CostCalculator() {
                 {[1, 2, 3, 4, 5, 6, 7].map(year => <option key={year} value={year}>{year} year{year > 1 ? 's' : ''} ({year * 12} months)</option>)}
               </select>
             </div>
+            {calculationError && <p role="alert" style={{color:'#ffc28e',fontSize:14,marginBottom:12}}>{calculationError}</p>}
             <motion.button
               type="button" onClick={calculate}
               whileHover={{ scale: 1.02, boxShadow: '0 0 38px rgba(0,102,255,0.5)' }} whileTap={{ scale: 0.98 }}
@@ -573,10 +548,6 @@ function CostCalculator() {
                 ))}
               </div>
 
-              <div style={{ marginTop: 18, background: 'rgba(0,255,136,0.06)', border: '1px solid rgba(0,255,136,0.17)', borderRadius: 11, padding: 14 }}>
-                <div style={{ color: '#00E38C', fontSize: 12, fontWeight: 800, marginBottom: 4 }}>Comfortable income guideline</div>
-                <div style={{ color: '#B8C6DA', fontSize: 12, lineHeight: 1.6 }}>A monthly income near <strong style={{ color: 'white' }}>₹{fmt(result.suggestedIncome)}+</strong> keeps this EMI around 40% of income.</div>
-              </div>
               <p style={{ color: '#5F6D84', fontSize: 10, lineHeight: 1.6, margin: '16px 0 0' }}>Indicative estimate only. Final EMI, fees and eligibility depend on the lender, credit profile and dealer quotation.</p>
             </motion.div>
           </AnimatedSection>
@@ -589,11 +560,11 @@ function CostCalculator() {
 // ============================================================
 // TESTIMONIALS — Cards slide up with stagger
 // ============================================================
-function Testimonials() {
+function OwnershipGuide() {
   const data = [
-    { name: 'Customer support', title: 'Example use case', init: 'CS', text: 'Answer common questions about EV range, charging and ownership before a customer visits the showroom.', metric: 'EV guidance' },
-    { name: 'Sales follow-up', title: 'Example use case', init: 'SF', text: 'Capture an enquiry after hours and let dealership staff review the next step.', metric: 'Lead capture' },
-    { name: 'Test-drive operations', title: 'Example use case', init: 'TD', text: 'Keep requests, confirmations, reschedules and cancellations visible to the team.', metric: 'Booking workflow' },
+    { name: 'Choose your EV', title: 'Before you decide', init: 'EV', text: 'Compare range, charging options and warranty terms against your daily driving needs.', metric: 'EV guidance' },
+    { name: 'Speak to the showroom', title: 'Personal assistance', init: 'SA', text: 'Send your questions and preferred contact details so the showroom can review your enquiry.', metric: 'Showroom support' },
+    { name: 'Experience the vehicle', title: 'Your next step', init: 'TD', text: 'Request a test drive and wait for the showroom to confirm your preferred time.', metric: 'Test-drive request' },
   ];
 
   const ref = useRef(null);
@@ -603,8 +574,8 @@ function Testimonials() {
     <section style={{ padding: '96px 24px', background: '#050810' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         <AnimatedSection style={{ textAlign: 'center', marginBottom: 48 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Use cases</div>
-          <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white' }}>Built for everyday dealership work</h2>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Ownership guide</div>
+          <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white' }}>Make your next EV decision with confidence</h2>
         </AnimatedSection>
 
         <motion.div
@@ -631,8 +602,8 @@ function Testimonials() {
                 </div>
                 <div style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid rgba(0,255,136,0.2)', borderRadius: 20, padding: '3px 10px', fontSize: 10, color: '#00FF88', alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>{metric}</div>
               </div>
-              <div style={{ fontSize: 12, color: '#9CA3AF' }}>Example scenario</div>
-              <p style={{ fontSize: 13, color: '#D1D5DB', lineHeight: 1.7, marginTop: 8 }}>"{text}"</p>
+
+              <p style={{ fontSize: 13, color: '#D1D5DB', lineHeight: 1.7, marginTop: 8 }}>{text}</p>
             </motion.div>
           ))}
         </motion.div>
@@ -695,7 +666,7 @@ function Contact() {
         <AnimatedSection style={{ textAlign: 'center', marginBottom: 36 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Contact</div>
           <h2 style={{ fontSize: 'clamp(26px,4vw,40px)', fontWeight: 800, color: 'white', marginBottom: 10 }}>Ready to get started?</h2>
-          <p style={{ fontSize: 15, color: '#9CA3AF' }}>Talk to our team for a personalized EV demo.</p>
+          <p style={{ fontSize: 15, color: '#9CA3AF' }}>Ask our showroom team about an EV, a quotation or your next visit.</p>
         </AnimatedSection>
 
         <AnimatePresence mode="wait">
@@ -752,7 +723,7 @@ function Contact() {
               </div>
               <div style={{ marginBottom: 18 }}>
                 <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Message *</label>
-                <textarea aria-label="Message" required rows={4} placeholder="Tell us about your EV business and what you need..."
+                <textarea aria-label="Message" required rows={4} placeholder="Which EV are you interested in? Tell us how we can help."
                   value={form.message} onChange={set('message')}
                   style={{ ...iStyle, resize: 'none' }}
                   onFocus={e => e.target.style.borderColor='#0066FF'}
@@ -803,10 +774,10 @@ function Footer() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 18 }}>⚡</span>
             <span style={{ fontWeight: 800, color: 'white' }}>Tata<span style={{ color: '#00D4FF' }}>EV</span></span>
-            <span style={{ color: '#374151', marginLeft: 8, fontSize: 12 }}>AI-Powered EV Agent Platform</span>
+            <span style={{ color: '#374151', marginLeft: 8, fontSize: 12 }}>Your EV showroom companion</span>
           </div>
           <div style={{ fontSize: 11, color: '#374151', fontFamily: 'monospace' }}>
-            © {new Date().getFullYear()} TataEV · React + Node.js + MongoDB + n8n + ElevenLabs
+            © {new Date().getFullYear()} TataEV · EV guidance and showroom assistance
           </div>
         </div>
       </footer>
@@ -843,7 +814,7 @@ export default function LandingPage() {
       <HowItWorks />
       <VoiceAgentSection />
       <CostCalculator />
-      <Testimonials />
+      <OwnershipGuide />
       <ChargingStations />
       <EVExplorer />
       <EVComparator />

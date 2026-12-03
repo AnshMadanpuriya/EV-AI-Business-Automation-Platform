@@ -182,3 +182,24 @@ test('configured Python assistant receives charging and model-list questions bef
   const catalog=await request('/api/chat',{method:'POST',data:{message:'How do I charge an EV?',catalogOnly:true}});assert.equal(catalog.status,200);assert.equal(requests,2);
  } finally {delete process.env.RAG_SERVICE_URL;await new Promise(resolve=>rag.close(resolve));}
 });
+
+test('unverified public contact details cannot overwrite an existing staff-managed CRM record',async()=>{
+ const Lead=require('../backend/models/Lead');
+ const existing=await Lead.create({name:'Protected customer',email:'protected@example.com',phone:'9876543277',source:'manual',status:'converted',notes:'Keep staff notes',consent:{whatsapp:false,marketing:false},automationPaused:true});
+ for(const [route,data] of [
+  ['/api/leads/qualify',{name:'Unverified visitor',email:existing.email,phone:existing.phone,notes:'Replace the staff notes',consent:{whatsapp:true}}],
+  ['/api/enquiry',{name:'Another visitor',email:existing.email,phone:existing.phone,message:'Please give me a quote'}],
+  ['/api/chat',{message:'Charging information',visitorEmail:existing.email,visitorName:'Unverified chat',sessionId:'protected-test-session',catalogOnly:true}],
+  ['/api/bookings',{...booking,email:existing.email,phone:existing.phone,timeSlot:'4:00 PM'}],
+ ])assert.ok([200,201].includes((await request(route,{method:'POST',data})).status),route);
+ const saved=await Lead.findById(existing._id);
+ assert.equal(saved.name,'Protected customer');assert.equal(saved.status,'converted');assert.equal(saved.notes,'Keep staff notes');assert.equal(saved.source,'manual');assert.equal(saved.consent.whatsapp,false);assert.equal(saved.automationPaused,true);
+});
+test('concurrent retries of the same chat turn return one answer and one stored message pair',async()=>{
+ const payload={message:'How do I charge an EV?',sessionId:'concurrent-turn-session',messageId:'same-turn-id',catalogOnly:true};
+ const results=await Promise.all([1,2,3].map(()=>request('/api/chat',{method:'POST',data:payload})));
+ assert.ok(results.every(r=>r.status===200),JSON.stringify(results.map(r=>r.status)));
+ assert.equal(new Set(results.map(r=>r.body.response)).size,1);
+ const session=await mongoose.model('ChatSession').findOne({sessionId:payload.sessionId});assert.equal(session.messages.length,2);
+ assert.equal(await mongoose.model('ChatSheetEvent').countDocuments({sessionId:payload.sessionId}),1);
+});

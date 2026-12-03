@@ -10,7 +10,7 @@ export default function Hero() {
       eyebrow: 'Built for the EV revolution',
       title: 'Intelligence that moves with you.',
       description: 'Compare electric vehicles, understand real-world range and turn every customer question into a confident next step.',
-      metric: '24/7', metricLabel: 'AI EV guidance', accent: '#27D8FF',
+      metric: 'Explore', metricLabel: 'EV guidance at your pace', accent: '#27D8FF',
     },
     {
       image: '/images/ev-mountain-drive.webp',
@@ -25,7 +25,7 @@ export default function Hero() {
       navLabel: 'Automation',
       eyebrow: 'One connected experience',
       title: 'Turn interest into a booked drive.',
-      description: 'EVA, WhatsApp, and n8n coordinate every lead—from the first question to a confirmed test drive and timely team follow-up.',
+      description: 'Explore models, ask your questions and request a test drive. Your showroom team confirms the next step.',
       metric: 'One flow', metricLabel: 'Lead to test drive', accent: '#A78BFA',
     },
   ];

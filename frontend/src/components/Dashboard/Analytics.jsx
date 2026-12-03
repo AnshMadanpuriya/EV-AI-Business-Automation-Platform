@@ -30,7 +30,7 @@ export default function Analytics() {
   const daily = stats.dailyLeads.map((item) => ({ date: item._id?.slice(5) || item._id, leads: item.count }));
   return (
     <div className="space-y-6">
-      <div><h1 className="font-display font-bold text-2xl text-white">Live Analytics</h1><p className="text-gray-500 text-sm">Measured outcomes from MongoDB—no demo metrics.</p></div>
+      <div><h1 className="font-display font-bold text-2xl text-white">Live Analytics</h1><p className="text-gray-500 text-sm">Track enquiries, bookings and conversion outcomes.</p></div>
       {error && <div className="card border-yellow-400/30 bg-yellow-400/5 p-3 flex items-center gap-2 text-xs text-yellow-200"><AlertTriangle size={15} />{error}</div>}
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {[

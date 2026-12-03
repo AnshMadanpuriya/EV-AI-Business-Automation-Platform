@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from '../../utils/browserSession';
 import React, { useState, useRef, memo } from 'react';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import BookingForm from './BookingForm';
@@ -211,7 +212,7 @@ function EVExplorer() {
       const params = new URLSearchParams();
       if (make) params.append('make', make);
       if (model) params.append('model', model);
-      const res = await fetch(`${API_URL}/ev/search?${params}`, { signal: AbortSignal.timeout(12000) });
+      const res = await fetchWithTimeout(`${API_URL}/ev/search?${params}`, {}, 12000);
       const data = await res.json();
       if (currentRequest !== requestId.current) return;
       setNotice(data.notice || '');
@@ -223,7 +224,7 @@ function EVExplorer() {
       }
     } catch {
       if (currentRequest !== requestId.current) return;
-      setError('Backend se connect nahi hua. Check karo port 5000 chal raha hai.');
+      setError('Vehicle information could not load. Please retry shortly.');
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
     }
@@ -253,7 +254,7 @@ function EVExplorer() {
             borderRadius: 20, padding: '5px 14px', marginBottom: 16,
           }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              🔌 EV Database
+              🔌 EV catalogue
             </span>
           </div>
           <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white', marginBottom: 14 }}>
@@ -418,7 +419,7 @@ function EVComparator() {
       if (mo1) params.append('model1', mo1);
       if (mo2) params.append('model2', mo2);
 
-      const res = await fetch(`${API_URL}/ev/compare?${params}`, { signal: AbortSignal.timeout(12000) });
+      const res = await fetchWithTimeout(`${API_URL}/ev/compare?${params}`, {}, 12000);
       const data = await res.json();
 
       if (data.success) {
@@ -428,7 +429,7 @@ function EVComparator() {
         setError(data.message || `Couldn't find one or both vehicles.`);
       }
     } catch {
-      setError('Backend se connect nahi hua. Check karo port 5000 chal raha hai.');
+      setError('Vehicle information could not load. Please retry shortly.');
     } finally {
       setComparing(false);
     }
@@ -489,7 +490,7 @@ function EVComparator() {
             </span>
           </h2>
           <p style={{ fontSize: 16, color: '#9CA3AF', maxWidth: 560, margin: '0 auto' }}>
-            Real-time side-by-side spec comparison — Indian & global EV brands.
+            Compare reported specifications side by side. Check the exact variant and market before deciding.
           </p>
         </motion.div>
 

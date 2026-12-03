@@ -33,7 +33,7 @@ function VoiceSession({ onClose }) {
     setError('');
     if (!window.isSecureContext || !navigator.mediaDevices) { setError('Voice needs HTTPS or localhost and microphone access. You can use chat on this connection.'); return; }
     setStarting(true);
-    try { await conversation.startSession({ agentId: AGENT_ID, connectionType: 'webrtc' }); }
+    try { await conversation.startSession({ agentId: AGENT_ID, connectionType: 'webrtc' }); if (!mounted.current) await Promise.resolve(endRef.current()).catch(() => {}); }
     catch (reason) { if (mounted.current) setError(reason?.name === 'NotAllowedError' ? 'Allow microphone access in your browser, then retry.' : 'The microphone or voice connection is unavailable. Please retry or switch to chat.'); }
     finally { if (mounted.current) setStarting(false); }
   };
@@ -43,7 +43,8 @@ function VoiceSession({ onClose }) {
     catch { if (mounted.current) setError('The call could not end. Please close the assistant and retry.'); }
     finally { if (mounted.current) setEnding(false); }
   };
-  const close = async () => { await Promise.resolve().then(() => conversation.endSession()).catch(() => {}); onClose(); };
+  // Closing the panel must remain responsive even when the provider is stalled.
+  const close = () => onClose();
   const timer = `${String(Math.floor(elapsed / 60)).padStart(2,'0')}:${String(elapsed % 60).padStart(2,'0')}`;
   const status = !AGENT_ID ? 'Voice unavailable' : busy ? (ending ? 'Ending call…' : 'Connecting…') : connected ? (micMuted ? 'Microphone muted' : conversation.isSpeaking ? 'EVA is speaking' : 'Listening to you') : 'Ready when you are';
   return <section className="support-panel eva-voice-panel" role="dialog" aria-label="Voice assistant">

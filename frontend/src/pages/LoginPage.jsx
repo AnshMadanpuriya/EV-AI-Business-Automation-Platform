@@ -26,7 +26,7 @@ export default function LoginPage() {
         : await register(form.name, form.email, form.password, form.company, form.phone);
       navigate(accountDestination(result.user, requestedNext), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong. Check if backend is running.');
+      setError(err.response?.data?.message || 'Sign-in is temporarily unavailable. Please retry shortly.');
     } finally {
       setLoading(false);
     }
@@ -105,19 +105,19 @@ export default function LoginPage() {
             {mode === 'register' && (
               <>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Full Name *</label>
-                  <input required value={form.name} onChange={set('name')} placeholder="Rahul Kumar" style={inputStyle}
+                  <label htmlFor="account-name" style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Full Name *</label>
+                  <input id="account-name" autoComplete="name" required value={form.name} onChange={set('name')} placeholder="Rahul Kumar" style={inputStyle}
                     onFocus={e => e.target.style.borderColor = '#0066FF'} onBlur={e => e.target.style.borderColor = '#1A2540'} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Phone</label>
-                    <input value={form.phone} onChange={set('phone')} placeholder="+91 98765 43210" style={inputStyle}
+                    <label htmlFor="account-phone" style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Phone</label>
+                    <input id="account-phone" autoComplete="tel" inputMode="tel" value={form.phone} onChange={set('phone')} placeholder="+91 98765 43210" style={inputStyle}
                       onFocus={e => e.target.style.borderColor = '#0066FF'} onBlur={e => e.target.style.borderColor = '#1A2540'} />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Company</label>
-                    <input value={form.company} onChange={set('company')} placeholder="EV Motors Pvt Ltd" style={inputStyle}
+                    <label htmlFor="account-company" style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Company</label>
+                    <input id="account-company" autoComplete="organization" value={form.company} onChange={set('company')} placeholder="EV Motors Pvt Ltd" style={inputStyle}
                       onFocus={e => e.target.style.borderColor = '#0066FF'} onBlur={e => e.target.style.borderColor = '#1A2540'} />
                   </div>
                 </div>
@@ -126,24 +126,24 @@ export default function LoginPage() {
 
             {/* Email */}
             <div>
-              <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Email Address *</label>
-              <input required type="email" value={form.email} onChange={set('email')} placeholder="you@company.com" style={inputStyle}
+              <label htmlFor="account-email" style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Email Address *</label>
+              <input id="account-email" autoComplete="email" required type="email" value={form.email} onChange={set('email')} placeholder="you@company.com" style={inputStyle}
                 onFocus={e => e.target.style.borderColor = '#0066FF'} onBlur={e => e.target.style.borderColor = '#1A2540'} />
             </div>
 
             {/* Password */}
             <div>
-              <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Password *</label>
+              <label htmlFor="account-password" style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 6 }}>Password *</label>
               <div style={{ position: 'relative' }}>
                 <input
-                  required type={showPass ? 'text' : 'password'}
+                  id="account-password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required type={showPass ? 'text' : 'password'}
                   value={form.password} onChange={set('password')}
                   placeholder="Min 8 characters" minLength={8}
                   style={{ ...inputStyle, paddingRight: 44 }}
                   onFocus={e => e.target.style.borderColor = '#0066FF'}
                   onBlur={e => e.target.style.borderColor = '#1A2540'}
                 />
-                <button type="button" onClick={() => setShowPass(!showPass)} style={{
+                <button aria-label={showPass ? 'Hide password' : 'Show password'} type="button" onClick={() => setShowPass(!showPass)} style={{
                   position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
                   background: 'none', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: 16,
                 }}>
@@ -154,7 +154,7 @@ export default function LoginPage() {
 
             {/* Error */}
             {error && (
-              <div style={{
+              <div role="alert" style={{
                 background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)',
                 borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#F87171',
               }}>

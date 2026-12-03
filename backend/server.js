@@ -1,3 +1,4 @@
+const { capturePublicLead } = require('./services/publicLead');
 // ============================================================
 // COMPLETE BACKEND - server.js
 // Run: npm run dev (or node server.js)
@@ -380,31 +381,7 @@ app.post('/api/enquiry', async (req, res) => {
       ipAddress: req.ip || '',
     });
 
-    const identity = [{ email: leadValidation.value.email }];
-    if (leadValidation.value.phone) identity.push({ phone: leadValidation.value.phone });
-    const existingLead = await Lead.findOne({ $or: identity, archivedAt: { $exists: false } });
-    if (existingLead?.consent) {
-      leadValidation.value.consent = existingLead.consent.toObject ? existingLead.consent.toObject() : { ...existingLead.consent };
-    }
-    const qualification = qualifyLead(leadValidation.value);
-    const pipelineStatus = existingLead
-      ? qualification.temperature === 'hot' && ['new', 'contacted'].includes(existingLead.status) ? 'qualified' : existingLead.status
-      : qualification.temperature === 'hot' ? 'qualified' : 'new';
-    const lead = await Lead.findOneAndUpdate(
-      { $or: identity, archivedAt: { $exists: false } },
-      {
-        $set: {
-          ...leadValidation.value,
-          status: pipelineStatus,
-          score: qualification.score,
-          temperature: qualification.temperature,
-          scoreReasons: qualification.reasons,
-          nextBestAction: qualification.nextBestAction
-        },
-        $push: { activities: { type: 'enquiry.created', detail: detectedIntent, actor: 'customer' } }
-      },
-      { upsert: true, new: true, runValidators: true }
-    );
+    const { lead, qualification } = await capturePublicLead(leadValidation.value, { type: 'enquiry.created', detail: detectedIntent });
     const automation = await dispatchAutomation('lead.qualified', {
       leadId: lead._id,
       enquiryId: enquiry._id,
@@ -416,7 +393,7 @@ app.post('/api/enquiry', async (req, res) => {
       nextBestAction: lead.nextBestAction
     });
 
-    console.log(`📩 New enquiry from: ${name} (${email})`);
+    console.log(`📩 Showroom enquiry received (${req.requestId})`);
     res.status(201).json({
       success: true,
       message: 'Enquiry submitted and queued for dealership review.',
@@ -511,6 +488,7 @@ const bookingReceipt = booking => ({ bookingCode: booking.bookingCode, status: b
   message: 'Booking request received. The dealership will confirm the slot.', sheetSyncStatus: booking.sheetSync?.status || 'queued' });
 
 async function createBookingRequest(req, res) {
+  let createdIntake = null;
   try {
     const { errors, value } = validateBooking(req.body);
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
@@ -550,32 +528,8 @@ async function createBookingRequest(req, res) {
     };
     const leadValidation = validateLead(leadInput);
     if (leadValidation.errors.length) return res.status(400).json({ success: false, message: leadValidation.errors[0], errors: leadValidation.errors });
-    const qualifiedInput = leadValidation.value;
-    const identity = [{ phone: value.phone }];
-    if (value.email) identity.push({ email: value.email });
-    const existingLead = await Lead.findOne({ $or: identity, archivedAt: { $exists: false } });
-    if (!Object.prototype.hasOwnProperty.call(req.body, 'consent') && existingLead?.consent) {
-      qualifiedInput.consent = existingLead.consent.toObject ? existingLead.consent.toObject() : { ...existingLead.consent };
-    }
-    const qualification = qualifyLead(qualifiedInput);
-    const pipelineStatus = existingLead
-      ? qualification.temperature === 'hot' && ['new', 'contacted'].includes(existingLead.status) ? 'qualified' : existingLead.status
-      : qualification.temperature === 'hot' ? 'qualified' : 'contacted';
-    const lead = await Lead.findOneAndUpdate(
-      { $or: identity, archivedAt: { $exists: false } },
-      {
-        $set: {
-          ...qualifiedInput,
-          score: qualification.score,
-          temperature: qualification.temperature,
-          scoreReasons: qualification.reasons,
-          nextBestAction: qualification.nextBestAction,
-          status: pipelineStatus
-        },
-        $push: { activities: { type: 'booking.created', detail: `${value.vehicle || value.type} on ${value.date}`, actor: 'customer' } }
-      },
-      { upsert: true, new: true, runValidators: true }
-    );
+    const { lead } = await capturePublicLead(leadValidation.value, { type: 'booking.created', detail: `${value.vehicle || value.type} on ${value.date}` });
+    createdIntake = lead._id;
 
     const booking = await Booking.create({
       ...value,
@@ -596,6 +550,9 @@ async function createBookingRequest(req, res) {
       automation: { status: automation.status }
     });
   } catch (err) {
+    if (createdIntake) {
+      try { if (!await Booking.exists({ leadId: createdIntake })) await Lead.deleteOne({ _id: createdIntake }); } catch {}
+    }
     console.error('Booking creation error:', err.message);
     const duplicateKey = err.code === 11000;
     res.status(duplicateKey ? 409 : 500).json({ success: false, message: duplicateKey ? 'This booking request was already submitted.' : 'Server error while saving booking. Please try again.' });
@@ -739,6 +696,11 @@ async function qualifyAndSaveLead(req, res) {
   try {
     const { errors, value } = validateLead(req.body);
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
+    if (!req.user) {
+      const { lead } = await capturePublicLead(value, { type: 'lead.qualified', detail: 'Website enquiry' });
+      const automation = await dispatchAutomation('lead.qualified', { leadId: lead._id, name: lead.name, email: lead.email, phone: lead.phone, vehicle: lead.vehicle, score: lead.score, temperature: lead.temperature });
+      return res.status(201).json({ success: true, message: 'Enquiry received.', automation: { status: automation.status } });
+    }
     const identity = [];
     if (value.email) identity.push({ email: value.email });
     if (value.phone) identity.push({ phone: value.phone });
@@ -802,12 +764,12 @@ app.get('/api/leads', authMiddleware, requireRole('admin', 'agent', 'viewer'), a
     }
     if (req.query.search) {
       const search = escapeRegex(cleanText(req.query.search, 80));
-      filter.$or = [
+      filter.$and = [{ $or: [
         { name: { $regex: search, $options: 'i' } },
         { email: { $regex: search, $options: 'i' } },
         { phone: { $regex: search, $options: 'i' } },
         { vehicle: { $regex: search, $options: 'i' } }
-      ];
+      ] }];
     }
     const [leads, total] = await Promise.all([
       Lead.find(filter).sort({ score: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit),
@@ -852,7 +814,7 @@ app.put('/api/leads/:id', authMiddleware, requireRole('admin', 'agent'), async (
     await lead.save();
     res.json({ success: true, lead });
   } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: 'The lead could not be updated. Check the selected values and retry.' });
   }
 });
 
@@ -1050,21 +1012,7 @@ app.post('/api/chat', async (req, res) => {
         sessionId: activeSessionId,
         interest: detectChatIntent(question) === 'test-ride' ? 'test-ride' : 'general'
       };
-      const qualification = qualifyLead(chatLead);
-      leadRecord = await Lead.findOneAndUpdate(
-        { email: chatLead.email },
-        {
-          $set: {
-            ...chatLead,
-            score: qualification.score,
-            temperature: qualification.temperature,
-            scoreReasons: qualification.reasons,
-            nextBestAction: qualification.nextBestAction
-          },
-          $push: { activities: { type: 'chat.message', detail: detectChatIntent(question), actor: 'customer' } }
-        },
-        { upsert: true, new: true }
-      );
+      leadRecord = (await capturePublicLead(chatLead, { type: 'chat.message', detail: detectChatIntent(question), sessionId: activeSessionId })).lead;
     }
 
     const ragResult = req.body.catalogOnly === true ? null : await askRag({ message: question, history: sanitizeChatHistory(history), catalog_context: req.body.catalog_context });
@@ -1088,7 +1036,15 @@ app.post('/api/chat', async (req, res) => {
     const intent = detectChatIntent(question);
     let messageSync = 'database-unavailable';
     if (mongoose.connection.readyState === 1) {
-      await ChatSheetEvent.create({ eventId, sessionId: activeSessionId, question, answer: response.slice(0,40000), mode, sources: ragResult?.sources || knowledge.sources, notice: ragResult?.notice || knowledge.notice, catalogContext: ragResult?.catalog_context || contextFor(knowledge) });
+      try {
+        await ChatSheetEvent.create({ eventId, sessionId: activeSessionId, question, answer: response.slice(0,40000), mode, sources: ragResult?.sources || knowledge.sources, notice: ragResult?.notice || knowledge.notice, catalogContext: ragResult?.catalog_context || contextFor(knowledge) });
+      } catch (error) {
+        if (error.code !== 11000) throw error;
+        const saved = await ChatSheetEvent.findOne({ eventId });
+        if (!saved) throw error;
+        if (saved.question !== question) return res.status(409).json({ success: false, message: 'This message identifier belongs to a different question.' });
+        return res.json({ success: true, duplicate: true, response: saved.answer, mode: saved.mode, sources: saved.sources, notice: saved.notice || '', catalog_context: saved.catalogContext, sessionId: activeSessionId, messageSync: saved.status === 'synced' ? 'synced' : sheetConfigured() ? saved.status : 'not-configured' });
+      }
       messageSync = sheetConfigured() ? 'queued' : 'not-configured';
       await ChatSession.findOneAndUpdate(
         { sessionId: activeSessionId },

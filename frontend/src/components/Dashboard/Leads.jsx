@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { AlertTriangle, Flame, Plus, Search, Send, Trash2, UserCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../../utils/api';
@@ -75,6 +75,7 @@ function LeadModal({ onClose, onCreated }) {
 export default function Leads() {
   const { user } = useAuth();
   const canManage = ['admin','manager','agent'].includes(user?.role);
+  const requestVersion = useRef(0);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -86,6 +87,7 @@ export default function Leads() {
   const [showModal, setShowModal] = useState(false);
 
   const fetchLeads = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
     setError('');
     try {
@@ -94,26 +96,29 @@ export default function Leads() {
       if (statusFilter) params.append('status', statusFilter);
       if (temperatureFilter) params.append('temperature', temperatureFilter);
       const { data } = await API.get(`/leads?${params.toString()}`);
+      if (version !== requestVersion.current) return;
       setLeads(data.leads);
       setTotal(data.total);
     } catch (requestError) {
+      if (version !== requestVersion.current) return;
       setLeads([]);
       setTotal(0);
       setError(requestError.response?.data?.message || 'Cannot load live leads.');
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }, [page, search, statusFilter, temperatureFilter]);
 
   useEffect(() => {
     const timer = setTimeout(fetchLeads, search ? 350 : 0);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); requestVersion.current++; };
   }, [fetchLeads, search]);
 
   const updateStatus = async (id, status) => {
     try {
       const { data } = await API.put(`/leads/${id}`, { status });
       setLeads((current) => current.map((lead) => lead._id === id ? data.lead : lead));
+      await fetchLeads();
       toast.success('Lead status updated');
     } catch (requestError) { toast.error(requestError.response?.data?.message || 'Update failed'); }
   };
@@ -149,7 +154,7 @@ export default function Leads() {
 
   return (
     <div className="space-y-5">
-      {showModal && <LeadModal onClose={() => setShowModal(false)} onCreated={(lead) => { setLeads((current) => [lead, ...current]); setTotal((count) => count + 1); }} />}
+      {showModal && <LeadModal onClose={() => setShowModal(false)} onCreated={() => { void fetchLeads(); }} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="font-display font-bold text-2xl text-white">Lead Priority Queue</h1><p className="text-gray-500 text-sm">{total} active leads · ranked by purchase intent</p></div>
         <button disabled={!canManage} onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2 text-sm px-4 py-2"><Plus size={15} /> Qualify lead</button>

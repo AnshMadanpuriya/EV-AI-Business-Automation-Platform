@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { AlertCircle, AlertTriangle, Calendar, Car, CheckCircle, Clock, RefreshCw, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../../utils/api';
@@ -32,7 +32,7 @@ function RescheduleModal({ booking, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form onSubmit={submit} className="card p-5 w-full max-w-md space-y-4">
-        <div><div className="font-display font-semibold text-white">Reschedule {booking.bookingCode}</div><div className="text-xs text-gray-500">The customer notification will be sent through the configured n8n workflow.</div></div>
+        <div><div className="font-display font-semibold text-white">Reschedule {booking.bookingCode}</div><div className="text-xs text-gray-500">Customer notification delivery depends on your connected notification service.</div></div>
         <label className="text-xs text-gray-400 block">New date<input required type="date" min={indiaDate()} value={date} onChange={(event) => setDate(event.target.value)} className="input-field mt-1 text-sm" /></label>
         <label className="text-xs text-gray-400 block">New time<select required value={timeSlot} onChange={(event) => setTimeSlot(event.target.value)} className="input-field mt-1 text-sm">{TIME_SLOTS.map((slot) => <option key={slot}>{slot}</option>)}</select></label>
         <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="text-sm text-gray-400 px-4 py-2">Cancel</button><button disabled={saving} className="btn-primary text-sm px-4 py-2">{saving ? 'Saving…' : 'Reschedule'}</button></div>
@@ -44,6 +44,7 @@ function RescheduleModal({ booking, onClose, onSaved }) {
 export default function Bookings() {
   const { user }=useAuth();
   const canManage=['admin','manager','agent'].includes(user?.role);
+  const requestVersion = useRef(0);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -53,23 +54,27 @@ export default function Bookings() {
   const [rescheduling, setRescheduling] = useState(null);
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
     setError('');
     try {
       const query = new URLSearchParams({ limit: '24', page: String(page) });
       if (filter) query.set('status', filter);
       const { data } = await API.get(`/bookings?${query.toString()}`);
+      if (version !== requestVersion.current) return;
       setBookings(data.bookings);
       setTotal(data.total);
     } catch (requestError) {
+      if (version !== requestVersion.current) return;
       setBookings([]);
+      setTotal(0);
       setError(requestError.response?.data?.message || 'Cannot load live bookings.');
-    } finally { setLoading(false); }
+    } finally { if (version === requestVersion.current) setLoading(false); }
   }, [filter, page]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return () => { requestVersion.current++; }; }, [load]);
 
-  const replace = (booking) => setBookings((current) => current.map((item) => item._id === booking._id ? booking : item));
+  const replace = (booking) => { setBookings((current) => current.map((item) => item._id === booking._id ? booking : item)); void load(); };
 
   const updateStatus = async (booking, status) => {
     try {

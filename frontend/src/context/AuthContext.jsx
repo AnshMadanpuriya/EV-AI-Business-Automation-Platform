@@ -1,3 +1,4 @@
+import { readToken, clearSession, saveToken, fetchWithTimeout } from '../utils/browserSession';
 import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import { API_URL } from '../utils/config';
 
@@ -6,16 +7,15 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const logout = useCallback(() => {
-    localStorage.removeItem('ev_token');
-    localStorage.removeItem('ev_user');
+    clearSession();
     setUser(null);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     // Cached profiles are never trusted as proof of a valid session.
-    if (!localStorage.getItem('ev_token')) { setLoading(false); return; }
-    fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${localStorage.getItem('ev_token')}` }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+    if (!readToken()) { setLoading(false); return; }
+    fetchWithTimeout(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${readToken()}` }, signal: controller.signal })
       .then(response => response.json()).then(data => { if (!data.success) throw new Error('Session invalid'); return data; })
       .then((data) => { if (!controller.signal.aborted) setUser(data.user); })
       .catch(() => { if (!controller.signal.aborted) logout(); })
@@ -32,11 +32,11 @@ export const AuthProvider = ({ children }) => {
   }, [logout]);
 
   const authenticate = async (route, payload) => {
-    const response = await fetch(`${API_URL}/auth/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
+    const response = await fetchWithTimeout(`${API_URL}/auth/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await response.json();
     if (!data.success) throw { response: { data } };
     if (!data.success || !data.token || !data.user) throw new Error('Invalid authentication response');
-    localStorage.setItem('ev_token', data.token);
+    if (!saveToken(data.token)) throw { response: { data: { message: 'Please allow site storage in this browser to sign in. You can continue browsing without an account.' } } };
     setUser(data.user);
     return data;
   };

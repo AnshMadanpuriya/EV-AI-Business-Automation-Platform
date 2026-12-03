@@ -83,6 +83,8 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
   const inputRef = useRef(null);
   const catalogContextRef = useRef(null);
   const chatGeneration = useRef(0);
+  const activeRequest = useRef(null);
+  useEffect(() => () => { chatGeneration.current++; activeRequest.current?.abort(); }, []);
   const sessionId = useRef(null);
   if (sessionId.current === null) sessionId.current = `s_${createChatId()}`;
 
@@ -140,6 +142,8 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
   }, [checkServices, isOpen]);
 
   const clearChat = () => {
+    activeRequest.current?.abort();
+    setSyncState(null);
     sessionId.current = `s_${createChatId()}`;
     setMessages([firstMessage]);
     catalogContextRef.current = null;
@@ -184,6 +188,7 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
       for (const current of services) {
         if (generation !== chatGeneration.current) return;
         const controller = new AbortController();
+        activeRequest.current = controller;
         const timeout = window.setTimeout(
           () => controller.abort(),
           current.timeout,
@@ -285,9 +290,9 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
 
                 <div className={`ev-chat-status ${service}`}>
                   <span className="ev-status-dot" />
-                  {service === "rag" && "RAG Assistant Online"}
-                  {service === "mistral" && "Mistral Assistant Online"}
-                  {service === "fallback" && (ragStatus?.configured && !ragStatus.reachable ? "Local assistant · Python RAG offline" : "Local EV Assistant Online")}
+                  {service === "rag" && "EV assistant ready"}
+                  {service === "mistral" && "EV assistant ready"}
+                  {service === "fallback" && (ragStatus?.configured && !ragStatus.reachable ? "EV reference guidance" : "EV reference guidance")}
                   {service === "live" && "EV sources retrieved"}
                   {service === "checking" && "Checking AI service..."}
                   {service === "offline" && "AI service offline"}
@@ -428,17 +433,9 @@ export default function EVChatbot({ open, onOpenChange } = {}) {
           </footer>
 
           <div className="ev-chat-powered" role="status">
-            {syncState === 'queued' ? 'Chat saved · Google Sheets sync queued' : syncState === 'synced' ? 'Chat saved to Google Sheets' : syncState === 'failed' ? 'Chat saved · sheet sync needs staff attention' : syncState === 'not-configured' ? 'Chat saved for dealership follow-up' : syncState === 'database-unavailable' ? 'History is temporarily unavailable' : 'Messages may be saved for dealership follow-up'}
+            {syncState === 'queued' ? 'Conversation saved' : syncState === 'synced' ? 'Conversation saved' : syncState === 'failed' ? 'Conversation saved; follow-up may be delayed' : syncState === 'not-configured' ? 'Chat saved for dealership follow-up' : syncState === 'database-unavailable' ? 'History is temporarily unavailable' : 'Messages may be saved for dealership follow-up'}
           </div>
-          <div className="ev-chat-powered">
-            {service === "fallback"
-              ? "Grounded local EV knowledge"
-              : service === "live"
-                ? "AI + retrieved EV sources"
-              : service === "mistral"
-                ? "Powered by Mistral AI"
-                : "Powered by Mistral AI + RAG"}
-          </div>
+
         </section>
       )}
 

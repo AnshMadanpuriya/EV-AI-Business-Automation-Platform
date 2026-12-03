@@ -12,23 +12,27 @@ export default function Conversations() {
   const [total, setTotal] = useState(0);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
     setError('');
     const query = new URLSearchParams({ limit: '25', page: String(page) });
     if (filter) query.set('status', filter);
     API.get(`/chat/sessions?${query.toString()}`)
       .then(({ data }) => {
+        if (!active) return;
         setSessions(data.sessions);
         setTotal(data.total);
         setSelectedId(data.sessions[0]?._id || null);
       })
       .catch((requestError) => {
+        if (!active) return;
         setSessions([]);
         setTotal(0);
         setSelectedId(null);
         setError(requestError.response?.data?.message || 'Cannot load live conversation history.');
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [filter, page]);
 
   const selected = sessions.find((session) => session._id === selectedId);
@@ -37,7 +41,7 @@ export default function Conversations() {
     <div className="space-y-5">
       <div><h1 className="font-display font-bold text-2xl text-white">Conversations</h1><p className="text-gray-500 text-sm">{total} stored AI chat sessions</p></div>
       {error && <div className="card border-yellow-400/30 bg-yellow-400/5 p-3 flex items-center gap-2 text-xs text-yellow-200"><AlertTriangle size={15} />{error}</div>}
-      <div className="flex gap-2">{['', 'active', 'closed', 'escalated'].map((status) => <button key={status} onClick={() => { setFilter(status); setPage(1); }} className={`text-xs px-3 py-1.5 rounded-full border capitalize ${filter === status ? 'bg-ev-blue border-ev-blue text-white' : 'border-ev-border text-gray-400 hover:text-white'}`}>{status || 'All'}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{['', 'active', 'closed', 'escalated'].map((status) => <button key={status} onClick={() => { setFilter(status); setPage(1); }} className={`text-xs px-3 py-1.5 rounded-full border capitalize ${filter === status ? 'bg-ev-blue border-ev-blue text-white' : 'border-ev-border text-gray-400 hover:text-white'}`}>{status || 'All'}</button>)}</div>
       {total > 25 && <div className="flex items-center gap-3 text-sm text-gray-400"><button disabled={page === 1 || loading} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 25)}</span><button disabled={page * 25 >= total || loading} onClick={() => setPage(p => p + 1)}>Next</button></div>}
       <div className="conversation-layout grid lg:grid-cols-5 gap-4" style={{ height: 'calc(100vh - 280px)', minHeight: 400 }}>
         <div className="lg:col-span-2 card overflow-y-auto">

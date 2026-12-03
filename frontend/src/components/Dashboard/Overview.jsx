@@ -46,7 +46,7 @@ export default function Overview() {
       setStats({ ...EMPTY_STATS, ...data.stats });
     } catch (requestError) {
       setStats(EMPTY_STATS);
-      setError(requestError.response?.data?.message || 'Live operations data is unavailable. Check the backend and MongoDB connection.');
+      setError(requestError.response?.data?.message || 'Operations data could not load. Please refresh or retry shortly.');
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ export default function Overview() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-xs text-ev-cyan font-mono uppercase tracking-[0.2em] mb-1">Phase 1 · Sales operations</div>
+          <div className="text-xs text-ev-cyan font-mono uppercase tracking-[0.2em] mb-1">Sales operations</div>
           <h1 className="font-display font-bold text-2xl text-white">Owner Command Centre</h1>
           <p className="text-gray-500 text-sm">Live lead priority, test-drive funnel and automation attention.</p>
         </div>
@@ -107,7 +107,7 @@ export default function Overview() {
       <div className="grid xl:grid-cols-5 gap-4">
         <div className="xl:col-span-3 card p-5">
           <div className="font-display font-semibold text-white mb-1">Lead pipeline</div>
-          <div className="text-xs text-gray-500 mb-5">Only real records from MongoDB are shown.</div>
+          <div className="text-xs text-gray-500 mb-5">Your current lead pipeline.</div>
           {pipeline.length ? (
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={pipeline}>
