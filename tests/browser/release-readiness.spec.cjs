@@ -131,6 +131,8 @@ test("a slow earlier lead search cannot replace the latest search results", asyn
   await slow.fulfill({
     json: { success: true, leads: [lead("Alpha Customer")], total: 1 },
   });
+  await (await oldResponse).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(page.getByText("Beta Customer", { exact: true })).toBeVisible();
   await expect(page.getByText("Alpha Customer", { exact: true })).toHaveCount(
     0,

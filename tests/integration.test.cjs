@@ -77,6 +77,7 @@ test('simultaneous duplicate submissions create only one booking', async () => {
   const results = await Promise.all([1, 2, 3].map(i => request('/api/bookings', { method: 'POST', data: payload, headers: { 'Idempotency-Key': `parallel-${i}` } })));
   assert.equal(results.filter(result => result.status === 201).length, 1);
   assert.equal(results.filter(result => result.status === 409).length, 2);
+  assert.equal(await mongoose.model('Lead').countDocuments({email:'parallel@example.com'}),1,'failed booking races must not leave extra intake records');
 });
 test('booking lifecycle rejects invalid moves and empty reschedules', async () => {
   assert.equal((await request(`/api/bookings/${bookingId}`, { method: 'PUT', token: ownerToken, data: { status: 'completed' } })).status, 400);

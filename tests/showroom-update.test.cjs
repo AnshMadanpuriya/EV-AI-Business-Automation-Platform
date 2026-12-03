@@ -12,7 +12,7 @@ function fixture(crlf = false) {
  const put=(p,s)=>{const file=path.join(root,p);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,s);};
  for(const f of ['package.json','frontend/package.json'])put(f,'{}');
  for(const entry of payload.files)if(entry.before){const r=spawnSync('git',['cat-file','blob',entry.before],{cwd:repo,encoding:'utf8',maxBuffer:5000000});assert.equal(r.status,0,r.stderr);put(entry.path,crlf?r.stdout.replace(/\r?\n/g,'\r\n'):r.stdout);}
- put('.github/workflows/ui-regression.yml','name: KEEP MY CUSTOM CI\n');put('backend/.env','LOCAL_SECRET=preserve\n');put('rag-service/rag_chain.py','# user RAG implementation\n');
+ put('README.md','My local project notes\n');put('.github/workflows/ui-regression.yml','name: KEEP MY CUSTOM CI\n');put('backend/.env','LOCAL_SECRET=preserve\n');put('rag-service/rag_chain.py','# user RAG implementation\n');
  return{root,put,run:(...args)=>spawnSync(process.execPath,[installer,...args],{cwd:root,encoding:'utf8'}),clean:()=>fs.rmSync(root,{recursive:true,force:true})};
 }
 test('showroom update preserves custom workflow, credentials and RAG through preflight, apply, repeat and rollback',()=>{
@@ -20,6 +20,7 @@ test('showroom update preserves custom workflow, credentials and RAG through pre
   const original=fs.readFileSync(path.join(f.root,'backend/server.js'),'utf8');assert.equal(f.run('--check').status,0);assert.equal(fs.existsSync(path.join(f.root,'.ev-update-backups')),false);
   const r=f.run('--apply-only');assert.equal(r.status,0,r.stderr);
   for(const entry of payload.files)assert.equal(fs.readFileSync(path.join(f.root,entry.path),'utf8'),entry.content);
+  assert.equal(fs.readFileSync(path.join(f.root,'README.md'),'utf8'),'My local project notes\n');
   assert.equal(fs.readFileSync(path.join(f.root,'.github/workflows/ui-regression.yml'),'utf8'),'name: KEEP MY CUSTOM CI\n');
   assert.equal(fs.readFileSync(path.join(f.root,'backend/.env'),'utf8'),'LOCAL_SECRET=preserve\n');assert.equal(fs.readFileSync(path.join(f.root,'rag-service/rag_chain.py'),'utf8'),'# user RAG implementation\n');
   assert.match(f.run('--apply-only').stdout,/already applied/);const rollback=f.run('--rollback','latest');assert.equal(rollback.status,0,rollback.stderr);
