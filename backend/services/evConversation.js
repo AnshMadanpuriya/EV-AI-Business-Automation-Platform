@@ -1,16 +1,25 @@
 const catalog = require('../../shared/ev-catalog.json');
 const rules = require('../../shared/ev-advice.json');
 const id = v => `${v.make}|${v.model}`;
-const normalizeQuestion = q => String(q || '').toLowerCase().replace(/\b(suggesy|sugest|sugges|suffest)\b/g, 'suggest').replace(/[-/]/g, ' ');
+function normalizeQuestion(q) {
+  let text = String(q || '').normalize('NFKC').toLowerCase().replace(/[०-९]/g, digit => String('०१२३४५६७८९'.indexOf(digit)));
+  for (const alias of rules.aliases) text = text.replace(new RegExp(alias.pattern, 'gi'), alias.replacement);
+  return text.replace(/\b(suggesy|sugest|sugges|suffest)\b/g, 'suggest').replace(/[-/]/g, ' ');
+}
 function budgetFrom(text) {
+  if (/(?:^|\s|₹)[-−]\s*\d/.test(text)) return null;
+  text = normalizeQuestion(text);
   const match = text.match(new RegExp(rules.budget, 'i')) || text.trim().match(/^([\d,]+(?:\.\d+)?)\s*(k|lakh?s?|lacs?|thousand)?[!.? ]*$/i);
   if (!match) return null;
   const value = Number((match[1] || match[3]).replace(/,/g, ''));
   const unit = (match[2] || match[4] || '').toLowerCase();
-  const inr = value * (/^la/.test(unit) ? 100000 : /^(k|thousand)$/.test(unit) ? 1000 : 1);
+  let inr = value * (/^l/.test(unit) ? 100000 : /^(k|thousand)$/.test(unit) ? 1000 : 1);
+  const extra = /^l/.test(unit) && text.slice(match.index + match[0].length).match(/^\s*(?:aur\s+)?(\d+(?:\.\d+)?)\s*(?:k|thousand)\b/i);
+  if (extra) inr += Number(extra[1]) * 1000;
   return Number.isFinite(inr) && inr >= 1000 && inr <= 100000000 ? inr : null;
 }
 function subtypeFrom(text) {
+  text = normalizeQuestion(text);
   const scooter = /\bscooters?\b/i.test(text), bike = /\b(bikes?|motorcycles?)\b/i.test(text);
   return scooter === bike ? null : scooter ? 'scooter' : 'motorcycle';
 }
@@ -26,7 +35,7 @@ function listIntent(question) {
   let listing = (namedList || /\b(evs|vehicles)\b/.test(text) || two || four)
     && /\b(list|names?|which|what|show|give|suggest|recommend|all|available|availbe|kaun|konsi|batao|more|other|next)\b/.test(text);
   if (more && bareMore) listing = true;
-  if (/range|battery|charg|fastest|best|highest|lowest|compare/.test(text) && !namedList) listing = false;
+  if (/range|battery|charg|fastest|best|good|affordable|highest|lowest|compare/.test(text) && !namedList) listing = false;
   if (/more\s+(details|information|info)/.test(text) && !namedList) listing = false;
   const countText = text.replace(new RegExp(rules.budget, 'gi'), '').replace(/\b(two|four|2|4)\s*(wheelers?|wheels?)\b/g, '')
     .replace(/\b(two|four|2|4)\s*vehicles?\b/g, s => /\b(both|which)\b/.test(text) ? '' : s);
@@ -114,4 +123,4 @@ function listAnswer(question, knowledge) {
   if(/price|cost/i.test(question))lines.push('Listed prices are dated references, not current on-road quotes. Which city and variant should we check?');
   return lines.join('\n');
 }
-module.exports={listIntent,resolveList,listAnswer,priceLine,budgetFrom,subtypeFrom,cleanCatalogContext,contextFor};
+module.exports={normalizeQuestion,listIntent,resolveList,listAnswer,priceLine,budgetFrom,subtypeFrom,cleanCatalogContext,contextFor};

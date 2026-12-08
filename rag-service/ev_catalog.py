@@ -5,7 +5,7 @@ import re
 import unicodedata
 from pathlib import Path
 from urllib.request import Request, urlopen
-from ev_advice import advice_knowledge
+from ev_advice import advice_knowledge, RULES as ADVICE_RULES
 from ev_conversation import resolve_list, list_answer, price_line, context_for
 
 CATALOG = json.loads((Path(__file__).resolve().parent.parent / 'shared' / 'ev-catalog.json').read_text(encoding='utf-8'))
@@ -144,4 +144,6 @@ def reference_answer(question, knowledge):
         return 'Namaste! Ask about an EV brand or model, for example “give data of Ather” or “BMW iX1 range”.'
     if re.search(r'list|brands|models|vehicles', question, re.I):
         return 'Catalog brands: ' + ', '.join(b['make'] for b in CATALOG['brands']) + '. Which brand should I show?'
+    if re.search(ADVICE_RULES['hinglish'], question, re.I):
+        return ADVICE_RULES['answers']['unclear']['hi']
     return 'I do not have a confirmed source for that question yet. Share the EV brand/model and the detail you need. I can help with buying steps, charging basics, or a comparison once I know what you need.'

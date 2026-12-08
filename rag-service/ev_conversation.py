@@ -1,28 +1,42 @@
 """Model lists, budget-safe continuation and source labels without an external AI call."""
 import json
 import re
+import unicodedata
 from pathlib import Path
 RULES = json.loads((Path(__file__).parent.parent/'shared/ev-advice.json').read_text(encoding='utf-8'))
 
 def record_id(v):
     return v['make']+'|'+v['model']
 
+def normalize_question(question):
+    text = unicodedata.normalize('NFKC', str(question or '')).lower().translate(str.maketrans('०१२३४५६७८९', '0123456789'))
+    for alias in RULES['aliases']:
+        text = re.sub(alias['pattern'], alias['replacement'], text, flags=re.I)
+    return re.sub(r'[-/]', ' ', re.sub(r'\b(suggesy|sugest|sugges|suffest)\b', 'suggest', text))
+
 def budget_from(text):
+    if re.search(r'(?:^|\s|₹)[-−]\s*\d', text):
+        return None
+    text = normalize_question(text)
     match = re.search(RULES['budget'], text, re.I) or re.fullmatch(r'([\d,]+(?:\.\d+)?)\s*(k|lakh?s?|lacs?|thousand)?[!.? ]*', text.strip(), re.I)
     if not match: return None
     groups = match.groups() + (None, None)
     value = float((groups[0] or groups[2]).replace(',', ''))
     unit = (groups[1] or groups[3] or '').lower()
-    value *= 100000 if unit.startswith('la') else 1000 if unit in ('k','thousand') else 1
+    value *= 100000 if unit.startswith('l') else 1000 if unit in ('k','thousand') else 1
+    extra = re.match(r'\s*(?:aur\s+)?(\d+(?:\.\d+)?)\s*(?:k|thousand)\b', text[match.end():], re.I) if unit.startswith('l') else None
+    if extra:
+        value += float(extra[1]) * 1000
     return int(value) if 1000 <= value <= 100000000 else None
 
 def subtype_from(text):
+    text = normalize_question(text)
     scooter = bool(re.search(r'\bscooters?\b', text, re.I))
     bike = bool(re.search(r'\b(bikes?|motorcycles?)\b', text, re.I))
     return None if scooter == bike else 'scooter' if scooter else 'motorcycle'
 
 def list_intent(question):
-    text = re.sub(r'[-/]', ' ', re.sub(r'\b(suggesy|sugest|sugges|suffest)\b', 'suggest', question.lower()))
+    text = normalize_question(question)
     two = bool(re.search(r'\b(two|2)\s*(wheelers?|wheels?)\b|\btwo\s*vehicles?\b|\b(scooters?|bikes?|motorcycles?)\b', text) or (re.search(r'\b2\s*vehicles?\b', text) and re.search(r'\b(both|which)\b', text)))
     four = bool(re.search(r'\b(four|4)\s*(wheelers?|wheels?)\b|\bfour\s*vehicles?\b|\bcars?\b', text) or (re.search(r'\b4\s*vehicles?\b', text) and re.search(r'\b(both|which)\b', text)))
     more = bool(re.search(r'\b(more|other|another|additional|next|aur)\b', text))
@@ -30,7 +44,7 @@ def list_intent(question):
     named_list = bool(re.search(r'\b(list|names?|models|options)\b', text))
     listing = bool((named_list or re.search(r'\b(evs|vehicles)\b', text) or two or four) and re.search(r'\b(list|names?|which|what|show|give|suggest|recommend|all|available|availbe|kaun|konsi|batao|more|other|next)\b', text))
     if more and bare_more: listing = True
-    if re.search(r'range|battery|charg|fastest|best|highest|lowest|compare', text) and not named_list: listing = False
+    if re.search(r'range|battery|charg|fastest|best|good|affordable|highest|lowest|compare', text) and not named_list: listing = False
     if re.search(r'more\s+(details|information|info)', text) and not named_list: listing = False
     count_text = re.sub(RULES['budget'], '', text, flags=re.I)
     count_text = re.sub(r'\b(two|four|2|4)\s*(wheelers?|wheels?)\b', '', count_text)

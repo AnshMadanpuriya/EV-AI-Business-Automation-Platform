@@ -27,6 +27,14 @@
  .support-dock .ev-chat-window,.support-dock .support-panel { left:auto;right:calc(max(12px,env(safe-area-inset-right)) + var(--support-footprint) + 12px);bottom:calc(12px + env(safe-area-inset-bottom) + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - var(--support-footprint) - 40px);height:min(360px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
  .support-dock .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px - env(safe-area-inset-bottom))); }
 }
+@media(min-width:1024px) and (min-height:600px) {
+ .support-dock .ev-chat-window { width:400px;height:min(520px,calc(var(--support-vh,100dvh) - 40px)); }
+ .support-dock .ev-message-bubble { font-size:16px;line-height:1.6; }
+ .support-dock .ev-chat-title { font-size:16px; }
+ .support-dock .ev-chat-status,.support-dock .ev-chat-powered { font-size:12px; }
+ .support-dock .ev-suggestions button { font-size:14px;min-height:36px; }
+ .support-dock .support-panel__body { font-size:16px; }
+}
 .support-dock[data-keyboard="true"] .ev-chat-window,.support-dock[data-keyboard="true"] .support-panel { left:auto;right:calc(12px + var(--support-footprint) + 12px);bottom:calc(12px + var(--support-keyboard-offset,0px));width:360px;max-width:calc(100vw - var(--support-footprint) - 40px);height:min(360px,calc(var(--support-vh,100dvh) - 32px)); }
 .support-dock[data-keyboard="true"] .support-panel { height:min(260px,calc(var(--support-vh,100dvh) - 32px)); }
 .support-dock .whatsapp-smart-chat { background:#25d366;border-color:#ffffff35; }
@@ -36,6 +44,7 @@
 
 /* RAG is the left-hand neighbour of the mic; WhatsApp stays directly above the mic. */
 .support-dock .ev-chat-launcher:hover { transform:none; }
+
 @media(max-width:360px) {
  .support-dock[data-keyboard="true"] .ev-chat-header-logo { display:none; }
  .support-dock[data-keyboard="true"] .ev-chat-agent>div { min-width:0; }

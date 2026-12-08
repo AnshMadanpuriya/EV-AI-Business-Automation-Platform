@@ -1,5 +1,5 @@
 const catalog = require('../../shared/ev-catalog.json');
-const { resolveList, listAnswer, priceLine, contextFor } = require('./evConversation');
+const { resolveList, listIntent, listAnswer, priceLine, contextFor } = require('./evConversation');
 const { adviceKnowledge } = require('./evAdvice');
 const fastRules = require('../../shared/ev-fast-answer.json');
 
@@ -217,6 +217,13 @@ async function retrieveKnowledge(question, history = [], { referenceOnly = false
       : vehicles.length ? 'Reference catalog; confirm the variant and current dealer quote.' : '' };
 }
 
+function buyingGuidance(question, history = []) {
+  // Explicit model lists/continuations retain their existing context and paging.
+  if (listIntent(question).kind === 'list') return null;
+  const advice = adviceKnowledge(question, history, identifyVehicles);
+  return (advice?.needs_clarification || advice?.structured_buying) ? advice : null;
+}
+
 function localAnswer(question, knowledge) {
   if (knowledge.advice_answer) return knowledge.advice_answer;
   if (knowledge.intent?.kind === 'list') return listAnswer(question, knowledge);
@@ -246,8 +253,10 @@ function localAnswer(question, knowledge) {
 
   if (/test.?drive|book/i.test(question)) return 'Select a vehicle in Explore Electric Vehicles and choose Book Test Drive. The team will confirm the requested appointment.';
   if (/list|brands|models|vehicles/i.test(question)) return `Catalog brands: ${catalog.brands.map(b => b.make).join(', ')}. Which brand should I show?`;
+  const languageRules = require('../../shared/ev-advice.json');
+  if (new RegExp(languageRules.hinglish, 'i').test(question)) return languageRules.answers.unclear.hi;
   return 'I do not have a confirmed source for that question yet. Share the EV brand/model and the detail you need; current prices also need your city. I can help with buying steps, charging basics, or a comparison once I know what you need.';
 }
 
-module.exports = { catalog, normalize, canonicalMake, searchCatalog, identifyVehicles, searchVehicles, canAnswerFromCatalog,
+module.exports = { catalog, normalize, canonicalMake, searchCatalog, identifyVehicles, searchVehicles, canAnswerFromCatalog, buyingGuidance,
   retrieveKnowledge, localAnswer, contextFor, htmlText, readLimited, clearCache: () => { cache.clear(); pending.clear(); } };

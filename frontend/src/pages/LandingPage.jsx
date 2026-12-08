@@ -150,15 +150,15 @@ function Navbar() {
         transition: 'background 0.3s, border 0.3s',
       }}
     >
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div className="landing-nav-shell" style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 32, height: 32, background: '#0066FF', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>⚡</div>
+          <div style={{ width: 32, height: 32, background: '#0066FF', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--showroom-text-16, 16px)' }}>⚡</div>
           <span style={{ fontWeight: 800, fontSize: 18, color: 'white' }}>Tata<span style={{ color: '#00D4FF' }}>EV</span></span>
         </div>
         <div className="landing-nav-links" style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
           {['features', 'voice-agent', 'calculator', 'charging-stations', 'contact'].map(id => (
             <button key={id} onClick={() => scrollTo(id)} style={{
-              background: 'none', border: 'none', color: '#9CA3AF', fontSize: 13,
+              background: 'none', border: 'none', color: '#9CA3AF', fontSize: 'var(--showroom-text-13, 13px)',
               fontWeight: 500, cursor: 'pointer', textTransform: 'capitalize'
             }}>{id.replace('-', ' ')}</button>
           ))}
@@ -167,7 +167,7 @@ function Navbar() {
           <button className="landing-menu-toggle" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button>
           <Link to="/login" style={{
             background: '#0066FF', color: 'white', border: 'none',
-            borderRadius: 8, padding: '8px 18px', fontSize: 13,
+            borderRadius: 8, padding: '8px 18px', fontSize: 'var(--showroom-text-13, 13px)',
             fontWeight: 700, cursor: 'pointer', textDecoration: 'none',
             display: 'inline-flex', alignItems: 'center'
           }}>Get Started</Link>
@@ -373,13 +373,13 @@ function VoiceAgentSection() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ width: 40, height: 40, background: 'rgba(0,102,255,0.15)', border: '1px solid rgba(255,107,0,0.3)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎙️</div>
                 <div>
-                  <div style={{ fontWeight: 700, color: 'white', fontSize: 14 }}>TataEV Voice Agent</div>
-                  <div style={{ fontSize: 10, color: '#87B9FF' }}>EV voice assistance</div>
+                  <div style={{ fontWeight: 700, color: 'white', fontSize: 'var(--showroom-text-14, 14px)' }}>TataEV Voice Agent</div>
+                  <div style={{ fontSize: 'var(--showroom-text-10, 10px)', color: '#87B9FF' }}>EV voice assistance</div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, background: '#00FF88', borderRadius: '50%', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-                <span style={{ fontSize: 10, color: '#00FF88' }}>{VOICE_AGENT_ID ? 'Voice enabled' : 'Use chat for assistance'}</span>
+                <span style={{ fontSize: 'var(--showroom-text-10, 10px)', color: '#00FF88' }}>{VOICE_AGENT_ID ? 'Voice enabled' : 'Use chat for assistance'}</span>
               </div>
             </div>
             <div style={{ padding: 20, background: '#080C14', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -388,7 +388,7 @@ function VoiceAgentSection() {
                   <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(0,102,255,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
                 ))}
               </div>
-              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>{VOICE_AGENT_ID ? 'Open the microphone button, then choose “Start call”' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
+              <p style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#6B7280', margin: 0 }}>{VOICE_AGENT_ID ? 'Open the microphone button, then choose “Start call”' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
             </div>
           </motion.div>
 
@@ -411,7 +411,7 @@ function VoiceAgentSection() {
               {capabilities.map((cap, i) => (
                 <motion.div key={i} variants={staggerItem} whileHover={{ x: 7 }} className="voice-showcase__capability">
                   <span>✓</span>
-                  <span style={{ fontSize: 14, color: '#D1D5DB' }}>{cap}</span>
+                  <span style={{ fontSize: 'var(--showroom-text-14, 14px)', color: '#D1D5DB' }}>{cap}</span>
                 </motion.div>
               ))}
             </motion.div>
@@ -419,7 +419,7 @@ function VoiceAgentSection() {
               {[['Voice','Optional service'],['Chat','EV guidance'],['Team','Human follow-up']].map(([v,l]) => (
                 <div key={l} style={{ background: '#0D1422', border: '1px solid #1A2540', borderRadius: 12, padding: 14, textAlign: 'center' }}>
                   <div style={{ fontSize: 20, fontWeight: 800, color: '#87B9FF' }}>{v}</div>
-                  <div style={{ fontSize: 10, color: '#6B7280', marginTop: 3 }}>{l}</div>
+                  <div style={{ fontSize: 'var(--showroom-text-10, 10px)', color: '#6B7280', marginTop: 3 }}>{l}</div>
                 </div>
               ))}
             </div>
@@ -458,16 +458,16 @@ function CostCalculator() {
 
   const inputStyle = {
     width: '100%', background: '#080C14', border: '1px solid #24324D', borderRadius: 10,
-    padding: '12px 42px 12px 34px', color: 'white', fontSize: 14, outline: 'none', boxSizing: 'border-box',
+    padding: '12px 42px 12px 34px', color: 'white', fontSize: 'var(--showroom-text-14, 14px)', outline: 'none', boxSizing: 'border-box',
   };
 
   const numberInput = (label, key, prefix, suffix, step = 1) => (
     <div style={{ marginBottom: 17 }}>
-      <label htmlFor={`emi-${key}`} style={{ display: 'block', fontSize: 12, color: '#CBD5E1', marginBottom: 7, fontWeight: 600 }}>{label}</label>
+      <label htmlFor={`emi-${key}`} style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#CBD5E1', marginBottom: 7, fontWeight: 600 }}>{label}</label>
       <div style={{ position: 'relative' }}>
-        {prefix && <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#00D4FF', fontSize: 14, fontWeight: 800 }}>{prefix}</span>}
+        {prefix && <span style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: '#00D4FF', fontSize: 'var(--showroom-text-14, 14px)', fontWeight: 800 }}>{prefix}</span>}
         <input id={`emi-${key}`} type="number" value={form[key]} onChange={set(key)} min={0} step={step} style={inputStyle} />
-        {suffix && <span style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', color: '#7C8AA5', fontSize: 11 }}>{suffix}</span>}
+        {suffix && <span style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', color: '#7C8AA5', fontSize: 'var(--showroom-text-11, 11px)' }}>{suffix}</span>}
       </div>
     </div>
   );
@@ -479,20 +479,20 @@ function CostCalculator() {
         <AnimatedSection style={{ textAlign: 'center', marginBottom: 48 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: 'rgba(0,102,255,0.1)', border: '1px solid rgba(0,102,255,0.25)', borderRadius: 20, padding: '5px 14px', marginBottom: 14 }}>
             <span>🧮</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#60A5FA', letterSpacing: '0.1em', textTransform: 'uppercase' }}>EV EMI Calculator</span>
+            <span style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: '#60A5FA', letterSpacing: '0.1em', textTransform: 'uppercase' }}>EV EMI Calculator</span>
           </div>
           <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white', marginBottom: 12 }}>
             Plan your EV with a{' '}
             <span style={{ background: 'linear-gradient(135deg,#0066FF,#00D4FF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>clear monthly EMI</span>
           </h2>
-          <p style={{ fontSize: 15, color: '#9CA3AF' }}>Enter your dealer quotation and loan details to get an instant, transparent estimate.</p>
+          <p style={{ fontSize: 'var(--showroom-text-15, 15px)', color: '#9CA3AF' }}>Enter your dealer quotation and loan details to get an instant, transparent estimate.</p>
         </AnimatedSection>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))', gap: 22, alignItems: 'stretch' }}>
           <AnimatedSection variants={fadeLeft} style={{ background: '#0D1422', border: '1px solid rgba(0,212,255,0.2)', borderRadius: 18, padding: 'clamp(20px,3vw,30px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
               <span style={{ fontSize: 24 }}>🚙</span>
-              <div><div style={{ fontWeight: 700, color: 'white', fontSize: 15 }}>Loan details</div><div style={{ fontSize: 11, color: '#7C8AA5' }}>Example values shown. Enter your actual dealer quote and lender terms.</div></div>
+              <div><div style={{ fontWeight: 700, color: 'white', fontSize: 'var(--showroom-text-15, 15px)' }}>Loan details</div><div style={{ fontSize: 'var(--showroom-text-11, 11px)', color: '#7C8AA5' }}>Example values shown. Enter your actual dealer quote and lender terms.</div></div>
             </div>
             {numberInput('EV on-road price', 'vehiclePrice', '₹', null, 1000)}
             {numberInput('Down payment', 'downPayment', '₹', null, 1000)}
@@ -500,13 +500,13 @@ function CostCalculator() {
               {[10, 20, 30].map(percent => (
                 <button key={percent} type="button" onClick={() => setDownPaymentPercent(percent)} style={{
                   background: 'rgba(0,102,255,0.1)', border: '1px solid rgba(96,165,250,0.25)', color: '#93C5FD',
-                  padding: '6px 12px', borderRadius: 999, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                  padding: '6px 12px', borderRadius: 999, fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, cursor: 'pointer',
                 }}>{percent}% down</button>
               ))}
             </div>
             {numberInput('Annual interest rate', 'interestRate', null, '% p.a.', 0.05)}
             <div style={{ marginBottom: 20 }}>
-              <label htmlFor="emi-tenure" style={{ display: 'block', fontSize: 12, color: '#CBD5E1', marginBottom: 7, fontWeight: 600 }}>Loan tenure</label>
+              <label htmlFor="emi-tenure" style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#CBD5E1', marginBottom: 7, fontWeight: 600 }}>Loan tenure</label>
               <select id="emi-tenure" value={form.tenureYears} onChange={set('tenureYears')} style={{ ...inputStyle, paddingLeft: 13, cursor: 'pointer' }}>
                 {[1, 2, 3, 4, 5, 6, 7].map(year => <option key={year} value={year}>{year} year{year > 1 ? 's' : ''} ({year * 12} months)</option>)}
               </select>
@@ -515,21 +515,21 @@ function CostCalculator() {
             <motion.button
               type="button" onClick={calculate}
               whileHover={{ scale: 1.02, boxShadow: '0 0 38px rgba(0,102,255,0.5)' }} whileTap={{ scale: 0.98 }}
-              style={{ width: '100%', background: 'linear-gradient(135deg,#0066FF,#0044CC)', color: 'white', border: 'none', borderRadius: 11, padding: '14px 20px', fontSize: 15, fontWeight: 800, cursor: 'pointer', boxShadow: '0 0 24px rgba(0,102,255,0.3)' }}
+              style={{ width: '100%', background: 'linear-gradient(135deg,#0066FF,#0044CC)', color: 'white', border: 'none', borderRadius: 11, padding: '14px 20px', fontSize: 'var(--showroom-text-15, 15px)', fontWeight: 800, cursor: 'pointer', boxShadow: '0 0 24px rgba(0,102,255,0.3)' }}
             >Calculate my EMI</motion.button>
           </AnimatedSection>
 
           <AnimatedSection variants={fadeRight} style={{ background: 'linear-gradient(145deg,#0E1829,#0A101C)', border: '1px solid rgba(0,102,255,0.28)', borderRadius: 18, padding: 'clamp(20px,3vw,30px)', boxShadow: '0 24px 70px rgba(0,0,0,0.28)' }}>
             <motion.div key={calculationKey} initial={{ opacity: 0.55, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-              <div style={{ color: '#7C8AA5', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', marginBottom: 8 }}>ESTIMATED MONTHLY EMI</div>
+              <div style={{ color: '#7C8AA5', fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 800, letterSpacing: '0.12em', marginBottom: 8 }}>ESTIMATED MONTHLY EMI</div>
               <div style={{ fontSize: 'clamp(34px,5vw,54px)', fontWeight: 900, color: 'white', lineHeight: 1.1 }}>₹{fmt(result.monthlyEmi)}</div>
-              <div style={{ color: '#8EA0BE', fontSize: 12, marginTop: 8 }}>for {result.months} months at {result.annualRate}% p.a.</div>
+              <div style={{ color: '#8EA0BE', fontSize: 'var(--showroom-text-12, 12px)', marginTop: 8 }}>for {result.months} months at {result.annualRate}% p.a.</div>
 
               <div style={{ height: 10, display: 'flex', borderRadius: 999, overflow: 'hidden', background: '#1A2540', margin: '26px 0 10px' }}>
                 <motion.div initial={{ width: 0 }} animate={{ width: `${Math.min(result.downPaymentPercent, 100)}%` }} transition={{ duration: 0.7 }} style={{ background: '#00D4FF' }} />
                 <motion.div initial={{ width: 0 }} animate={{ width: `${Math.max(100 - result.downPaymentPercent, 0)}%` }} transition={{ duration: 0.7 }} style={{ background: '#0066FF' }} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#7C8AA5', fontSize: 10, marginBottom: 24 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#7C8AA5', fontSize: 'var(--showroom-text-10, 10px)', marginBottom: 24 }}>
                 <span><b style={{ color: '#00D4FF' }}>●</b> Down payment {result.downPaymentPercent.toFixed(0)}%</span>
                 <span><b style={{ color: '#0066FF' }}>●</b> Financed {(100 - result.downPaymentPercent).toFixed(0)}%</span>
               </div>
@@ -542,13 +542,13 @@ function CostCalculator() {
                   ['Total outflow', `₹${fmt(result.totalOutflow)}`],
                 ].map(([label, value]) => (
                   <div key={label} style={{ background: 'rgba(5,8,16,0.62)', border: '1px solid #1A2943', borderRadius: 11, padding: '13px 14px' }}>
-                    <div style={{ color: '#75839C', fontSize: 10, marginBottom: 5 }}>{label}</div>
-                    <div style={{ color: 'white', fontSize: 15, fontWeight: 800 }}>{value}</div>
+                    <div style={{ color: '#75839C', fontSize: 'var(--showroom-text-10, 10px)', marginBottom: 5 }}>{label}</div>
+                    <div style={{ color: 'white', fontSize: 'var(--showroom-text-15, 15px)', fontWeight: 800 }}>{value}</div>
                   </div>
                 ))}
               </div>
 
-              <p style={{ color: '#5F6D84', fontSize: 10, lineHeight: 1.6, margin: '16px 0 0' }}>Indicative estimate only. Final EMI, fees and eligibility depend on the lender, credit profile and dealer quotation.</p>
+              <p style={{ color: '#5F6D84', fontSize: 'var(--showroom-text-10, 10px)', lineHeight: 1.6, margin: '16px 0 0' }}>Indicative estimate only. Final EMI, fees and eligibility depend on the lender, credit profile and dealer quotation.</p>
             </motion.div>
           </AnimatedSection>
         </div>
@@ -574,7 +574,7 @@ function OwnershipGuide() {
     <section style={{ padding: '96px 24px', background: '#050810' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
         <AnimatedSection style={{ textAlign: 'center', marginBottom: 48 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Ownership guide</div>
+          <div style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Ownership guide</div>
           <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white' }}>Make your next EV decision with confidence</h2>
         </AnimatedSection>
 
@@ -594,16 +594,16 @@ function OwnershipGuide() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 40, height: 40, background: 'linear-gradient(135deg,#0066FF,#00D4FF)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'white', fontSize: 13 }}>{init}</div>
+                  <div style={{ width: 40, height: 40, background: 'linear-gradient(135deg,#0066FF,#00D4FF)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'white', fontSize: 'var(--showroom-text-13, 13px)' }}>{init}</div>
                   <div>
-                    <div style={{ fontWeight: 700, color: 'white', fontSize: 13 }}>{name}</div>
-                    <div style={{ fontSize: 11, color: '#6B7280' }}>{title}</div>
+                    <div style={{ fontWeight: 700, color: 'white', fontSize: 'var(--showroom-text-13, 13px)' }}>{name}</div>
+                    <div style={{ fontSize: 'var(--showroom-text-11, 11px)', color: '#6B7280' }}>{title}</div>
                   </div>
                 </div>
-                <div style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid rgba(0,255,136,0.2)', borderRadius: 20, padding: '3px 10px', fontSize: 10, color: '#00FF88', alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>{metric}</div>
+                <div style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid rgba(0,255,136,0.2)', borderRadius: 20, padding: '3px 10px', fontSize: 'var(--showroom-text-10, 10px)', color: '#00FF88', alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>{metric}</div>
               </div>
 
-              <p style={{ fontSize: 13, color: '#D1D5DB', lineHeight: 1.7, marginTop: 8 }}>{text}</p>
+              <p style={{ fontSize: 'var(--showroom-text-13, 13px)', color: '#D1D5DB', lineHeight: 1.7, marginTop: 8 }}>{text}</p>
             </motion.div>
           ))}
         </motion.div>
@@ -656,7 +656,7 @@ function Contact() {
 
   const iStyle = {
     width: '100%', background: '#080C14', border: '1px solid #1A2540',
-    borderRadius: 8, padding: '11px 13px', color: 'white', fontSize: 13,
+    borderRadius: 8, padding: '11px 13px', color: 'white', fontSize: 'var(--showroom-text-13, 13px)',
     outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit',
   };
 
@@ -664,9 +664,9 @@ function Contact() {
     <section id="contact" style={{ padding: '96px 24px', background: '#050810' }}>
       <div style={{ maxWidth: 640, margin: '0 auto' }}>
         <AnimatedSection style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Contact</div>
+          <div style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Contact</div>
           <h2 style={{ fontSize: 'clamp(26px,4vw,40px)', fontWeight: 800, color: 'white', marginBottom: 10 }}>Ready to get started?</h2>
-          <p style={{ fontSize: 15, color: '#9CA3AF' }}>Ask our showroom team about an EV, a quotation or your next visit.</p>
+          <p style={{ fontSize: 'var(--showroom-text-15, 15px)', color: '#9CA3AF' }}>Ask our showroom team about an EV, a quotation or your next visit.</p>
         </AnimatedSection>
 
         <AnimatePresence mode="wait">
@@ -681,10 +681,10 @@ function Contact() {
             >
               <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 200, delay: 0.1 }} style={{ fontSize: 52, marginBottom: 12 }}>✅</motion.div>
               <div style={{ fontSize: 20, fontWeight: 800, color: 'white', marginBottom: 8 }}>Message Sent Successfully!</div>
-              <div style={{ fontSize: 13, color: '#9CA3AF', marginBottom: 20 }}>Thank you for contacting TataEV. Our team will reach out to you soon.</div>
+              <div style={{ fontSize: 'var(--showroom-text-13, 13px)', color: '#9CA3AF', marginBottom: 20 }}>Thank you for contacting TataEV. Our team will reach out to you soon.</div>
               <button onClick={() => { setSent(false); setSavedData(null); }} style={{
                 background: '#0066FF', color: 'white', border: 'none', borderRadius: 8,
-                padding: '10px 24px', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                padding: '10px 24px', fontSize: 'var(--showroom-text-14, 14px)', fontWeight: 700, cursor: 'pointer',
               }}>Send Another Message</button>
             </motion.div>
           ) : (
@@ -699,30 +699,30 @@ function Contact() {
             >
               <div className="contact-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Full Name *</label>
+                  <label style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF', marginBottom: 5 }}>Full Name *</label>
                   <input required aria-label="Full name" placeholder="Your full name" value={form.name} onChange={set('name')} style={iStyle}
                     onFocus={e => e.target.style.borderColor='#0066FF'} onBlur={e => e.target.style.borderColor='#1A2540'} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Phone Number</label>
+                  <label style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF', marginBottom: 5 }}>Phone Number</label>
                   <input aria-label="Phone number" type="tel" placeholder="+91 98765 43210" value={form.phone} onChange={set('phone')} style={iStyle}
                     onFocus={e => e.target.style.borderColor='#0066FF'} onBlur={e => e.target.style.borderColor='#1A2540'} />
                 </div>
               </div>
               <div className="contact-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Email Address *</label>
+                  <label style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF', marginBottom: 5 }}>Email Address *</label>
                   <input aria-label="Email address" required type="email" placeholder="arjun@gmail.com" value={form.email} onChange={set('email')} style={iStyle}
                     onFocus={e => e.target.style.borderColor='#0066FF'} onBlur={e => e.target.style.borderColor='#1A2540'} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Company Name</label>
+                  <label style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF', marginBottom: 5 }}>Company Name</label>
                   <input aria-label="Company name" placeholder="EV Dealership Pvt Ltd" value={form.company} onChange={set('company')} style={iStyle}
                     onFocus={e => e.target.style.borderColor='#0066FF'} onBlur={e => e.target.style.borderColor='#1A2540'} />
                 </div>
               </div>
               <div style={{ marginBottom: 18 }}>
-                <label style={{ display: 'block', fontSize: 12, color: '#9CA3AF', marginBottom: 5 }}>Message *</label>
+                <label style={{ display: 'block', fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF', marginBottom: 5 }}>Message *</label>
                 <textarea aria-label="Message" required rows={4} placeholder="Which EV are you interested in? Tell us how we can help."
                   value={form.message} onChange={set('message')}
                   style={{ ...iStyle, resize: 'none' }}
@@ -730,7 +730,7 @@ function Contact() {
                   onBlur={e => e.target.style.borderColor='#1A2540'} />
               </div>
               {error && (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: '#F87171' }}>
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 'var(--showroom-text-12, 12px)', color: '#F87171' }}>
                   ⚠️ {error}
                 </motion.div>
               )}
@@ -742,7 +742,7 @@ function Contact() {
                 style={{
                   width: '100%', background: loading ? '#1A2540' : '#0066FF',
                   color: 'white', border: 'none', borderRadius: 10, padding: '13px',
-                  fontSize: 15, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
+                  fontSize: 'var(--showroom-text-15, 15px)', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   boxShadow: loading ? 'none' : '0 0 24px rgba(0,102,255,0.3)',
                 }}
@@ -752,7 +752,7 @@ function Contact() {
                   : '📨 Send Message'
                 }
               </motion.button>
-              <p style={{ textAlign: 'center', fontSize: 11, color: '#374151', marginTop: 10 }}>
+              <p style={{ textAlign: 'center', fontSize: 'var(--showroom-text-11, 11px)', color: '#374151', marginTop: 10 }}>
                  Your details are sent to the dealership team.
               </p>
             </motion.form>
@@ -774,9 +774,9 @@ function Footer() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 18 }}>⚡</span>
             <span style={{ fontWeight: 800, color: 'white' }}>Tata<span style={{ color: '#00D4FF' }}>EV</span></span>
-            <span style={{ color: '#374151', marginLeft: 8, fontSize: 12 }}>Your EV showroom companion</span>
+            <span style={{ color: '#374151', marginLeft: 8, fontSize: 'var(--showroom-text-12, 12px)' }}>Your EV showroom companion</span>
           </div>
-          <div style={{ fontSize: 11, color: '#374151', fontFamily: 'monospace' }}>
+          <div style={{ fontSize: 'var(--showroom-text-11, 11px)', color: '#374151', fontFamily: 'monospace' }}>
             © {new Date().getFullYear()} TataEV · EV guidance and showroom assistance
           </div>
         </div>
@@ -793,7 +793,7 @@ export default function LandingPage() {
     if (window.location.hash === '#charging-stations') document.getElementById('charging-stations')?.scrollIntoView({ behavior: 'auto' });
   }, []);
   return (
-    <div style={{ background: '#080C14', minHeight: '100vh' }}>
+    <div className="showroom-page" style={{ background: '#080C14', minHeight: '100vh' }}>
       <style>{`
         @keyframes spin    { to { transform: rotate(360deg); } }
         @keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:0.4} }

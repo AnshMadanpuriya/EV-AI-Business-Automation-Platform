@@ -5,6 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 from rag_chain import ask_ev_question, get_assistant_status
+from ev_advice import advice_knowledge
+from ev_catalog import identify, CATALOG, context_for
+from ev_conversation import list_intent
 
 
 app = FastAPI(
@@ -81,11 +84,14 @@ def chat(request: ChatRequest):
     question = request.message.strip()
 
     try:
-        result = ask_ev_question(
-            question,
-            [item.model_dump() for item in request.history],
-            request.catalog_context.model_dump() if request.catalog_context else None
-        )
+        history = [item.model_dump() for item in request.history]
+        guidance = advice_knowledge(question, history, identify, CATALOG) if list_intent(question)['kind'] != 'list' else None
+        if guidance and (guidance.get('needs_clarification') or guidance.get('structured_buying')):
+            # Keep the user's custom chain untouched. Model credentials are
+            # unnecessary for preference questions and grounded buying shortlists.
+            result = {"answer": guidance["advice_answer"], "mode": "catalog", "sources": guidance["sources"], "catalog_context": context_for(guidance)}
+        else:
+            result = ask_ev_question(question, history, request.catalog_context.model_dump() if request.catalog_context else None)
 
         return ChatResponse(
             answer=result["answer"],

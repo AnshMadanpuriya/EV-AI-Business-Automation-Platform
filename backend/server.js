@@ -41,7 +41,7 @@ const {
   hashWebhookPayload,
 } = require('./services/razorpayPayments');
 const { cleanText, validateLead, validateBooking, safePagination } = require('./utils/validation');
-const { catalog, searchVehicles, retrieveKnowledge, localAnswer, contextFor } = require('./services/evKnowledge');
+const { catalog, searchVehicles, retrieveKnowledge, localAnswer, contextFor, buyingGuidance } = require('./services/evKnowledge');
 const { voiceBookingAuth } = require('./middleware/voiceBooking');
 const { startSheetWorker } = require('./services/bookingSheetWorker');
 const { configured: sheetConfigured } = require('./services/bookingSheet');
@@ -1020,12 +1020,17 @@ app.post('/api/chat', async (req, res) => {
       leadRecord = (await capturePublicLead(chatLead, { type: 'chat.message', detail: detectChatIntent(question), sessionId: activeSessionId })).lead;
     }
 
-    const ragResult = req.body.catalogOnly === true ? null : await askRag({ message: question, history: sanitizeChatHistory(history), catalog_context: req.body.catalog_context });
-    const knowledge = await retrieveKnowledge(question, sanitizeChatHistory(history), { referenceOnly: Boolean(ragResult) || req.body.catalogOnly === true, catalogContext: req.body.catalog_context });
+    const safeHistory = sanitizeChatHistory(history);
+    // Guide structured buying requests with shared, dated facts and bounded
+    // preferences, even if a custom RAG service is offline. Other questions
+    // continue through the existing RAG/model path.
+    const guidance = buyingGuidance(question, safeHistory);
+    const ragResult = (guidance || req.body.catalogOnly === true) ? null : await askRag({ message: question, history: safeHistory, catalog_context: req.body.catalog_context });
+    const knowledge = guidance || await retrieveKnowledge(question, safeHistory, { referenceOnly: Boolean(ragResult) || req.body.catalogOnly === true, catalogContext: req.body.catalog_context });
     let response;
     let mode = 'catalog';
 
-    const useRecommendationModel = knowledge.intent?.kind === 'recommendation' && knowledge.intent.budget_inr == null && MISTRAL_API_KEY && req.body.catalogOnly !== true;
+    const useRecommendationModel = !knowledge.needs_clarification && !knowledge.structured_buying && knowledge.intent?.kind === 'recommendation' && knowledge.intent.budget_inr == null && MISTRAL_API_KEY && req.body.catalogOnly !== true;
     if (ragResult) { response = ragResult.answer; mode = ragResult.mode || 'rag'; }
     else if ((knowledge.fast_answer && !useRecommendationModel) || knowledge.intent?.kind === 'list') {
       response = localAnswer(question, knowledge);

@@ -18,20 +18,23 @@ function parseRules(text,media=[],out=[]){
  }
  return out;
 }
+function mediaApplies(media,width,height){
+ return !media.includes('prefers-reduced-motion') && [...media.matchAll(/(min|max)-(width|height):\s*(\d+)px/g)].every(([,bound,axis,limit])=>bound==='min'?(axis==='width'?width:height)>=Number(limit):(axis==='width'?width:height)<=Number(limit));
+}
 function panelStyles(width,height,panel,keyboard=false){
  const result={};
  for(const rule of parseRules(css)){
   if(!rule.selector.split(',').some(selector=>selector.trim().endsWith(panel)))continue;
   if(rule.selector.includes('data-keyboard')&&!keyboard)continue;
-  if(rule.media.some(media=>media.includes('prefers-reduced-motion')||[...media.matchAll(/max-(width|height):\s*(\d+)px/g)].some(([,axis,limit])=>(axis==='width'?width:height)>Number(limit))))continue;
+  if(rule.media.some(media=>!mediaApplies(media,width,height)))continue;
   for(const declaration of rule.body.split(';')){const split=declaration.indexOf(':');if(split>0)result[declaration.slice(0,split).trim()]=declaration.slice(split+1).trim();}
  }
  return result;
 }
 for(const [width,height]of [[320,640],[390,844],[768,320],[960,430],[1366,520],[1920,1080]])for(const panel of ['.ev-chat-window','.support-panel'])test(`${panel} stays compact at ${width}x${height}`,()=>{
- const style=panelStyles(width,height,panel);assert.equal(style.width,'360px');assert.equal(style.left,'auto');assert.ok(style['max-width'].includes('100vw'));assert.ok(/^min\((260|280|300|360|400|460)px,/.test(style.height));
+ const style=panelStyles(width,height,panel);assert.equal(style.width,width>=1024&&height>=600&&panel==='.ev-chat-window'?'400px':'360px');assert.equal(style.left,'auto');assert.ok(style['max-width'].includes('100vw'));assert.ok(/^min\((260|280|300|360|400|460|520)px,/.test(style.height));
 });
-test('keyboard mode retains compact panel width',()=>{const style=panelStyles(960,430,'.ev-chat-window',true);assert.equal(style.width,'360px');assert.equal(style.left,'auto');});
+test('keyboard mode retains compact panel width',()=>{for(const [width,height]of [[960,430],[1366,900]]){const style=panelStyles(width,height,'.ev-chat-window',true);assert.equal(style.width,'360px');assert.equal(style.left,'auto');}});
 
 for(const [width,height,keyboard] of [[320,640,false],[768,320,false],[960,430,false],[1366,520,false],[390,844,true]])test(`support launchers stay vertical at ${width}x${height}, keyboard=${keyboard}`,()=>{let direction='';for(const rule of parseRules(css)){if(!rule.selector.split(',').some(selector=>/^\.support-dock(?:\[.*?\])?$/.test(selector.trim())))continue;if(rule.selector.includes('data-keyboard')&&!keyboard)continue;if(rule.media.some(media=>[...media.matchAll(/max-(width|height):\s*(\d+)px/g)].some(([,axis,limit])=>(axis==='width'?width:height)>Number(limit))))continue;const match=rule.body.match(/flex-direction:\s*(\w+)/);if(match)direction=match[1];}assert.equal(direction,'column');});
 

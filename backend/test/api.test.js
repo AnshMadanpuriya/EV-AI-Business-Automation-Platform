@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 process.env.EV_API_KEY = '';
 process.env.EV_LIVE_WEB_ENABLED = 'false';
 process.env.MISTRAL_API_KEY = '';
@@ -15,6 +16,25 @@ async function withServer(run) {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 }
+
+test('Hinglish buying bypasses an unhelpful RAG reply while model questions keep using RAG', async t => {
+  let calls = 0;
+  const rag = http.createServer((req, res) => { calls++; res.setHeader('Content-Type','application/json'); res.end(JSON.stringify({answer:'Provider model answer.',mode:'rag',sources:[]})); });
+  rag.listen(0,'127.0.0.1'); await new Promise(resolve=>rag.once('listening',resolve));
+  const old = process.env.RAG_SERVICE_URL; process.env.RAG_SERVICE_URL = `http://127.0.0.1:${rag.address().port}`;
+  t.after(async()=>{if(old===undefined)delete process.env.RAG_SERVICE_URL;else process.env.RAG_SERVICE_URL=old;await new Promise(resolve=>rag.close(resolve));});
+  await withServer(async base=>{
+    const history=[];
+    for(const [q, expected]of [['mujhe acchi budget me E vehicle leni hai',/scooter\/bike/],['scooty chahiye',/budget kitna/],['mera budget ek lakh hai',/TVS Orbiter/]]){
+      const r=await fetch(`${base}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history})});
+      assert.equal(r.status,200);const b=await r.json();assert.match(b.response,expected);assert.equal(b.mode,'catalog');
+      history.push({role:'user',content:q},{role:'assistant',content:b.response.slice(0,1200)});
+    }
+    assert.equal(calls,0);
+    const r=await fetch(`${base}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Nexon EV range?',history})});
+    assert.equal((await r.json()).response,'Provider model answer.');assert.equal(calls,1);
+  });
+});
 
 test('health endpoint works without MongoDB and exposes safe service state', async () => {
   await withServer(async (baseUrl) => {

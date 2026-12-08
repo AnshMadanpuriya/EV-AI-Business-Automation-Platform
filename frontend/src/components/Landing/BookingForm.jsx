@@ -90,11 +90,11 @@ export default function BookingForm({ initialVehicle = '', onClose }) {
   const fieldStyle = (invalid) => ({
     width: '100%', background: 'rgba(0,0,0,0.35)',
     border: `1px solid ${invalid ? '#F87171' : 'rgba(255,255,255,0.11)'}`,
-    borderRadius: 10, padding: '11px 13px', color: 'white', fontSize: 16,
+    borderRadius: 10, padding: '11px 13px', color: 'white', fontSize: 'var(--showroom-text-16, 16px)',
     outline: 'none', boxSizing: 'border-box',
   });
   const FieldError = ({ name }) => errors[name]
-    ? <div style={{ color: '#F87171', fontSize: 11, marginTop: 4 }}>{errors[name]}</div>
+    ? <div style={{ color: '#F87171', fontSize: 'var(--showroom-text-11, 11px)', marginTop: 4 }}>{errors[name]}</div>
     : null;
 
   return (
@@ -116,7 +116,7 @@ export default function BookingForm({ initialVehicle = '', onClose }) {
         }}>
           <div>
             <div id="test-drive-title" style={{ color: 'white', fontWeight: 800, fontSize: 18 }}>🚗 Book your EV test drive</div>
-            <div style={{ color: '#8090A8', fontSize: 11, marginTop: 3 }}>Submit a request now. The dealership confirms the final slot.</div>
+            <div style={{ color: '#8090A8', fontSize: 'var(--showroom-text-11, 11px)', marginTop: 3 }}>Submit a request now. The dealership confirms the final slot.</div>
           </div>
           <button type="button" aria-label="Close booking form" onClick={onClose} style={{
             width: 34, height: 34, borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)',
@@ -129,17 +129,17 @@ export default function BookingForm({ initialVehicle = '', onClose }) {
             <motion.div key="success" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '42px 24px', textAlign: 'center' }}>
               <div style={{ fontSize: 58, marginBottom: 14 }}>✅</div>
               <h3 style={{ color: 'white', fontSize: 22, marginBottom: 8 }}>Test-drive request received</h3>
-              <p style={{ color: '#9CA3AF', fontSize: 13, lineHeight: 1.65, maxWidth: 460, margin: '0 auto 20px' }}>
+              <p style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-13, 13px)', lineHeight: 1.65, maxWidth: 460, margin: '0 auto 20px' }}>
                 Your request is saved. The dealership will contact you after checking the slot. Keep your booking code for reference.
               </p>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 14px', marginBottom: 22,
                 borderRadius: 10, background: 'rgba(0,212,255,0.08)', border: '1px solid rgba(0,212,255,0.18)',
-                color: '#8FEAFF', fontSize: 12,
+                color: '#8FEAFF', fontSize: 'var(--showroom-text-12, 12px)',
               }}>
                 Booking code <strong style={{ fontFamily: 'monospace', color: 'white' }}>{success.booking?.bookingCode}</strong>
               </div>
-              <div style={{ color: success.automation?.status === 'failed' ? '#FBBF24' : '#7DD3FC', fontSize: 11, marginBottom: 24 }}>
+              <div style={{ color: success.automation?.status === 'failed' ? '#FBBF24' : '#7DD3FC', fontSize: 'var(--showroom-text-11, 11px)', marginBottom: 24 }}>
                 {success.automation?.status === 'delivered'
                   ? 'Notification workflow accepted the request.'
                   : success.automation?.status === 'failed'
@@ -154,70 +154,70 @@ export default function BookingForm({ initialVehicle = '', onClose }) {
           ) : (
             <motion.form key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={submit} style={{ padding: 22 }}>
               <div className="booking-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Full name *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Full name *
                   <input value={form.name} onChange={update('name')} autoComplete="name" placeholder="Your full name" style={{ ...fieldStyle(errors.name), marginTop: 6 }} />
                   <FieldError name="name" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Phone number *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Phone number *
                   <input value={form.phone} onChange={update('phone')} inputMode="tel" autoComplete="tel" placeholder="9876543210" style={{ ...fieldStyle(errors.phone), marginTop: 6 }} />
                   <FieldError name="phone" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12, gridColumn: '1 / -1' }}>Email address *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)', gridColumn: '1 / -1' }}>Email address *
                   <input type="email" value={form.email} onChange={update('email')} autoComplete="email" placeholder="you@gmail.com" style={{ ...fieldStyle(errors.email), marginTop: 6 }} />
                   <FieldError name="email" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Selected EV *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Selected EV *
                   <input list="booking-vehicles" value={form.vehicle} onChange={update('vehicle')} placeholder="Select or enter EV model" style={{ ...fieldStyle(errors.vehicle), marginTop: 6 }} />
                   <datalist id="booking-vehicles">{VEHICLES.map((vehicle) => <option key={vehicle} value={vehicle} />)}</datalist>
                   <FieldError name="vehicle" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Test-drive preference *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Test-drive preference *
                   <select value={form.testDriveMode} onChange={update('testDriveMode')} style={{ ...fieldStyle(false), marginTop: 6 }}>
                     <option value="showroom">Visit showroom</option>
                     <option value="home">Home test drive</option>
                   </select>
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Preferred date *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Preferred date *
                   <input type="date" min={indiaDate()} value={form.date} onChange={update('date')} onInput={update('date')} style={{ ...fieldStyle(errors.date), marginTop: 6 }} />
                   <FieldError name="date" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>Preferred time *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>Preferred time *
                   <select value={form.timeSlot} onChange={update('timeSlot')} style={{ ...fieldStyle(errors.timeSlot), marginTop: 6 }}>
                     <option value="">Select time</option>
                     {TIME_SLOTS.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
                   </select>
                   <FieldError name="timeSlot" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>City *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>City *
                   <input value={form.city} onChange={update('city')} autoComplete="address-level2" placeholder="Indore" style={{ ...fieldStyle(errors.city), marginTop: 6 }} />
                   <FieldError name="city" />
                 </label>
-                <label style={{ color: '#9CA3AF', fontSize: 12 }}>PIN code *
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)' }}>PIN code *
                   <input value={form.pincode} onChange={update('pincode')} inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="452001" style={{ ...fieldStyle(errors.pincode), marginTop: 6 }} />
                   <FieldError name="pincode" />
                 </label>
                 {form.testDriveMode === 'home' ? (
-                  <label style={{ color: '#9CA3AF', fontSize: 12, gridColumn: '1 / -1' }}>Complete home address *
+                  <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)', gridColumn: '1 / -1' }}>Complete home address *
                     <textarea rows={3} value={form.address} onChange={update('address')} autoComplete="street-address" placeholder="House/flat, street, landmark and locality" style={{ ...fieldStyle(errors.address), marginTop: 6, resize: 'vertical' }} />
                     <FieldError name="address" />
                   </label>
                 ) : (
-                  <label style={{ color: '#9CA3AF', fontSize: 12, gridColumn: '1 / -1' }}>Preferred showroom/location
+                  <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)', gridColumn: '1 / -1' }}>Preferred showroom/location
                     <input value={form.location} onChange={update('location')} placeholder="Nearest Tata EV showroom or area" style={{ ...fieldStyle(false), marginTop: 6 }} />
                   </label>
                 )}
-                <label style={{ color: '#9CA3AF', fontSize: 12, gridColumn: '1 / -1' }}>Additional notes
+                <label style={{ color: '#9CA3AF', fontSize: 'var(--showroom-text-12, 12px)', gridColumn: '1 / -1' }}>Additional notes
                   <textarea rows={2} value={form.notes} onChange={update('notes')} placeholder="Accessibility, preferred contact time, or other request" style={{ ...fieldStyle(false), marginTop: 6, resize: 'vertical' }} />
                 </label>
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, color: '#9CA3AF', fontSize: 11, lineHeight: 1.5, marginTop: 16 }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, color: '#9CA3AF', fontSize: 'var(--showroom-text-11, 11px)', lineHeight: 1.5, marginTop: 16 }}>
                 <input type="checkbox" checked={form.privacyAccepted} onChange={update('privacyAccepted')} style={{ marginTop: 2 }} />
                 <span>I agree that my details may be stored and used by the dealership to process this test-drive request and send transactional updates.</span>
               </label>
               <FieldError name="privacyAccepted" />
 
-              {submitError && <div style={{ marginTop: 14, padding: '10px 12px', borderRadius: 9, color: '#FCA5A5', background: 'rgba(239,68,68,0.1)', fontSize: 12 }}>⚠️ {submitError}</div>}
+              {submitError && <div style={{ marginTop: 14, padding: '10px 12px', borderRadius: 9, color: '#FCA5A5', background: 'rgba(239,68,68,0.1)', fontSize: 'var(--showroom-text-12, 12px)' }}>⚠️ {submitError}</div>}
 
               <button type="submit" disabled={loading} style={{
                 width: '100%', marginTop: 18, padding: 14, border: 0, borderRadius: 11,
@@ -226,7 +226,7 @@ export default function BookingForm({ initialVehicle = '', onClose }) {
               }}>
                 {loading ? 'Submitting request…' : 'Submit test-drive request'}
               </button>
-              <p style={{ color: '#637086', fontSize: 10, textAlign: 'center', marginTop: 10 }}>
+              <p style={{ color: '#637086', fontSize: 'var(--showroom-text-10, 10px)', textAlign: 'center', marginTop: 10 }}>
                 A request acknowledgement is not the final slot confirmation.
               </p>
             </motion.form>

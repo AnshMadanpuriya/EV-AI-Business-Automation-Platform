@@ -38,24 +38,24 @@ function SpecRow({ label, val1, val2, icon, highlight = false }) {
       borderBottom: '1px solid rgba(255,255,255,0.04)',
     }}>
       <div style={{
-        textAlign: 'right', fontSize: 13, fontWeight: 600,
+        textAlign: 'right', fontSize: 'var(--showroom-text-13, 13px)', fontWeight: 600,
         color: better === 1 ? '#00FF88' : 'white',
         display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5
       }}>
-        {better === 1 && <span style={{ fontSize: 10, color: '#00FF88' }}>✓</span>}
+        {better === 1 && <span style={{ fontSize: 'var(--showroom-text-10, 10px)', color: '#00FF88' }}>✓</span>}
         {val1 || '—'}
       </div>
-      <div style={{ textAlign: 'center', fontSize: 10, color: '#6B7280', whiteSpace: 'nowrap', padding: '0 8px' }}>
+      <div style={{ textAlign: 'center', fontSize: 'var(--showroom-text-10, 10px)', color: '#6B7280', whiteSpace: 'nowrap', padding: '0 8px' }}>
         <div>{icon}</div>
         <div>{label}</div>
       </div>
       <div style={{
-        textAlign: 'left', fontSize: 13, fontWeight: 600,
+        textAlign: 'left', fontSize: 'var(--showroom-text-13, 13px)', fontWeight: 600,
         color: better === 2 ? '#00FF88' : 'white',
         display: 'flex', alignItems: 'center', gap: 5
       }}>
         {val2 || '—'}
-        {better === 2 && <span style={{ fontSize: 10, color: '#00FF88' }}>✓</span>}
+        {better === 2 && <span style={{ fontSize: 'var(--showroom-text-10, 10px)', color: '#00FF88' }}>✓</span>}
       </div>
     </div>
   );
@@ -78,9 +78,9 @@ function EVCard({ vehicle, onBookTestDrive }) {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
         <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'white' }}>{vehicle.make}</div>
-          <div style={{ fontSize: 13, color: '#00D4FF' }}>{vehicle.model}</div>
-          <div style={{ fontSize: 11, color: '#6B7280' }}>Year: {vehicle.year_start || 'N/A'}</div>
+          <div style={{ fontSize: 'var(--showroom-text-16, 16px)', fontWeight: 800, color: 'white' }}>{vehicle.make}</div>
+          <div style={{ fontSize: 'var(--showroom-text-13, 13px)', color: '#00D4FF' }}>{vehicle.model}</div>
+          <div style={{ fontSize: 'var(--showroom-text-11, 11px)', color: '#6B7280' }}>Year: {vehicle.year_start || 'N/A'}</div>
         </div>
         <div style={{ fontSize: 32 }}>🚗</div>
       </div>
@@ -94,18 +94,18 @@ function EVCard({ vehicle, onBookTestDrive }) {
           { icon: '💺', label: 'Seats', val: vehicle.seats },
         ].map(({ icon, label, val }) => (
           <div key={label} style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 8, padding: '8px 6px', textAlign: 'center' }}>
-            <div style={{ fontSize: 14 }}>{icon}</div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'white', marginTop: 2 }}>{val || 'Not confirmed'}</div>
-            <div style={{ fontSize: 9, color: '#6B7280' }}>{label}</div>
+            <div style={{ fontSize: 'var(--showroom-text-14, 14px)' }}>{icon}</div>
+            <div style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: 'white', marginTop: 2 }}>{val || 'Not confirmed'}</div>
+            <div style={{ fontSize: 'var(--showroom-text-9, 9px)', color: '#6B7280' }}>{label}</div>
           </div>
         ))}
       </div>
       {vehicle.battery_capacity && (
-        <div style={{ marginTop: 12, background: 'rgba(0,212,255,0.06)', border: '1px solid rgba(0,212,255,0.15)', borderRadius: 8, padding: '8px 12px', fontSize: 11, color: '#00D4FF' }}>
+        <div style={{ marginTop: 12, background: 'rgba(0,212,255,0.06)', border: '1px solid rgba(0,212,255,0.15)', borderRadius: 8, padding: '8px 12px', fontSize: 'var(--showroom-text-11, 11px)', color: '#00D4FF' }}>
           🔋 Battery: {vehicle.battery_capacity} · {vehicle.battery_type || 'Li-ion'}
         </div>
       )}
-      <div style={{ marginTop: 12, fontSize: 11, lineHeight: 1.5, color: '#AAB8CC' }}>
+      <div style={{ marginTop: 12, fontSize: 'var(--showroom-text-11, 11px)', lineHeight: 1.5, color: '#AAB8CC' }}>
         <div>{vehicle.source === 'api-ninjas' ? 'Provider data' : 'Reference catalog'}{vehicle.market ? ` · ${vehicle.market}` : ''}</div>
         {vehicle.retrieved_at && <div>Retrieved: {new Date(vehicle.retrieved_at).toLocaleString()}</div>}
         {vehicle.verified_at && <div>Reference checked: {vehicle.verified_at}</div>}
@@ -120,7 +120,7 @@ function EVCard({ vehicle, onBookTestDrive }) {
         style={{
           width: '100%', marginTop: 14, padding: '11px 14px', border: 0, borderRadius: 9,
           background: 'linear-gradient(135deg,#0066FF,#00A7E7)', color: 'white',
-          fontSize: 13, fontWeight: 800, cursor: 'pointer',
+          fontSize: 'var(--showroom-text-13, 13px)', fontWeight: 800, cursor: 'pointer',
         }}
       >
         Book Test Drive
@@ -144,7 +144,7 @@ const EVInput = memo(function EVInput({ slot, make, onMakeChange, model, onModel
     <div>
       <div style={{ textAlign: 'center', marginBottom: 16 }}>
         <div style={{ fontSize: 24, marginBottom: 4 }}>🚗</div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: 'white' }}>Vehicle {slot}</div>
+        <div style={{ fontSize: 'var(--showroom-text-14, 14px)', fontWeight: 700, color: 'white' }}>Vehicle {slot}</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
         <input
@@ -155,7 +155,7 @@ const EVInput = memo(function EVInput({ slot, make, onMakeChange, model, onModel
           autoComplete="off"
           style={{
             width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 8, padding: '10px 12px', color: 'white', fontSize: 13, outline: 'none', boxSizing: 'border-box',
+            borderRadius: 8, padding: '10px 12px', color: 'white', fontSize: 'var(--showroom-text-13, 13px)', outline: 'none', boxSizing: 'border-box',
           }}
           onFocus={e => e.target.style.borderColor = '#0066FF'}
           onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
@@ -168,7 +168,7 @@ const EVInput = memo(function EVInput({ slot, make, onMakeChange, model, onModel
           autoComplete="off"
           style={{
             width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 8, padding: '10px 12px', color: 'white', fontSize: 13, outline: 'none', boxSizing: 'border-box',
+            borderRadius: 8, padding: '10px 12px', color: 'white', fontSize: 'var(--showroom-text-13, 13px)', outline: 'none', boxSizing: 'border-box',
           }}
           onFocus={e => e.target.style.borderColor = '#0066FF'}
           onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
@@ -177,7 +177,7 @@ const EVInput = memo(function EVInput({ slot, make, onMakeChange, model, onModel
       {data && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{
           background: 'rgba(0,102,255,0.08)', border: '1px solid rgba(0,102,255,0.2)',
-          borderRadius: 10, padding: '10px 12px', fontSize: 12,
+          borderRadius: 10, padding: '10px 12px', fontSize: 'var(--showroom-text-12, 12px)',
         }}>
           <div style={{ fontWeight: 700, color: 'white' }}>{data.make} {data.model}</div>
           <div style={{ color: '#00D4FF', marginTop: 3 }}>{data.electric_range} · {data.total_power?.split('(')?.[0]}</div>
@@ -253,7 +253,7 @@ function EVExplorer() {
             background: 'rgba(0,212,255,0.1)', border: '1px solid rgba(0,212,255,0.25)',
             borderRadius: 20, padding: '5px 14px', marginBottom: 16,
           }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: '#00D4FF', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               🔌 EV catalogue
             </span>
           </div>
@@ -263,7 +263,7 @@ function EVExplorer() {
               Electric Vehicles
             </span>
           </h2>
-          <p style={{ fontSize: 16, color: '#9CA3AF', maxWidth: 560, margin: '0 auto' }}>
+          <p style={{ fontSize: 'var(--showroom-text-16, 16px)', color: '#9CA3AF', maxWidth: 560, margin: '0 auto' }}>
             Search EV specs — Indian brands (Tata, Mahindra, MG, Ola, Ather) & global brands (Tesla, BMW, Hyundai).
           </p>
         </motion.div>
@@ -287,7 +287,7 @@ function EVExplorer() {
               style={{
                 background: search.make === name ? color + '20' : 'rgba(255,255,255,0.04)',
                 border: `1px solid ${search.make === name ? color + '50' : 'rgba(255,255,255,0.08)'}`,
-                borderRadius: 10, padding: '8px 16px', fontSize: 13, fontWeight: 600,
+                borderRadius: 10, padding: '8px 16px', fontSize: 'var(--showroom-text-13, 13px)', fontWeight: 600,
                 color: search.make === name ? 'white' : '#9CA3AF', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
               }}
@@ -309,7 +309,7 @@ function EVExplorer() {
           }}
         >
           <div style={{ flex: 1, minWidth: 180 }}>
-            <label style={{ display: 'block', fontSize: 11, color: '#9CA3AF', marginBottom: 5 }}>Make / Brand</label>
+            <label style={{ display: 'block', fontSize: 'var(--showroom-text-11, 11px)', color: '#9CA3AF', marginBottom: 5 }}>Make / Brand</label>
             <input
               type="text"
               placeholder="e.g. Tata, Tesla, Hyundai..."
@@ -318,14 +318,14 @@ function EVExplorer() {
               autoComplete="off"
               style={{
                 width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: 9, padding: '11px 14px', color: 'white', fontSize: 13, outline: 'none', boxSizing: 'border-box',
+                borderRadius: 9, padding: '11px 14px', color: 'white', fontSize: 'var(--showroom-text-13, 13px)', outline: 'none', boxSizing: 'border-box',
               }}
               onFocus={e => e.target.style.borderColor = '#0066FF'}
               onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
             />
           </div>
           <div style={{ flex: 1, minWidth: 180 }}>
-            <label style={{ display: 'block', fontSize: 11, color: '#9CA3AF', marginBottom: 5 }}>Model (optional)</label>
+            <label style={{ display: 'block', fontSize: 'var(--showroom-text-11, 11px)', color: '#9CA3AF', marginBottom: 5 }}>Model (optional)</label>
             <input
               type="text"
               placeholder="e.g. Nexon, Model 3..."
@@ -334,7 +334,7 @@ function EVExplorer() {
               autoComplete="off"
               style={{
                 width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: 9, padding: '11px 14px', color: 'white', fontSize: 13, outline: 'none', boxSizing: 'border-box',
+                borderRadius: 9, padding: '11px 14px', color: 'white', fontSize: 'var(--showroom-text-13, 13px)', outline: 'none', boxSizing: 'border-box',
               }}
               onFocus={e => e.target.style.borderColor = '#0066FF'}
               onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.08)'}
@@ -348,7 +348,7 @@ function EVExplorer() {
               whileTap={{ scale: 0.97 }}
               style={{
                 background: 'linear-gradient(135deg,#0066FF,#0044CC)', color: 'white',
-                border: 'none', borderRadius: 9, padding: '11px 28px', fontSize: 14,
+                border: 'none', borderRadius: 9, padding: '11px 28px', fontSize: 'var(--showroom-text-14, 14px)',
                 fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
                 opacity: loading ? 0.7 : 1,
               }}
@@ -361,11 +361,11 @@ function EVExplorer() {
           </div>
         </motion.form>
 
-        {notice && <p role="status" style={{ fontSize: 13, color: '#AAB8CC', marginBottom: 16 }}>{notice}</p>}
+        {notice && <p role="status" style={{ fontSize: 'var(--showroom-text-13, 13px)', color: '#AAB8CC', marginBottom: 16 }}>{notice}</p>}
         {error && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{
             background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)',
-            borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 13, color: '#F87171', textAlign: 'center',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 'var(--showroom-text-13, 13px)', color: '#F87171', textAlign: 'center',
           }}>
             ⚠️ {error}
           </motion.div>
@@ -374,7 +374,7 @@ function EVExplorer() {
         <AnimatePresence mode="wait">
           {results.length > 0 && (
             <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <div style={{ fontSize: 13, color: '#9CA3AF', marginBottom: 16 }}>
+              <div style={{ fontSize: 'var(--showroom-text-13, 13px)', color: '#9CA3AF', marginBottom: 16 }}>
                 Found <span style={{ color: '#00D4FF', fontWeight: 700 }}>{results.length}</span> vehicle{results.length > 1 ? 's' : ''}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
@@ -479,7 +479,7 @@ function EVComparator() {
             background: 'rgba(0,255,136,0.1)', border: '1px solid rgba(0,255,136,0.25)',
             borderRadius: 20, padding: '5px 14px', marginBottom: 16,
           }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#00FF88', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: 'var(--showroom-text-11, 11px)', fontWeight: 700, color: '#00FF88', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               ⚖️ Live EV Comparison
             </span>
           </div>
@@ -489,7 +489,7 @@ function EVComparator() {
               Electric Vehicles
             </span>
           </h2>
-          <p style={{ fontSize: 16, color: '#9CA3AF', maxWidth: 560, margin: '0 auto' }}>
+          <p style={{ fontSize: 'var(--showroom-text-16, 16px)', color: '#9CA3AF', maxWidth: 560, margin: '0 auto' }}>
             Compare reported specifications side by side. Check the exact variant and market before deciding.
           </p>
         </motion.div>
@@ -518,7 +518,7 @@ function EVComparator() {
             <div style={{
               width: 44, height: 44, background: 'linear-gradient(135deg,#0066FF,#00D4FF)',
               borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 900, color: 'white', fontSize: 14, margin: '0 auto',
+              fontWeight: 900, color: 'white', fontSize: 'var(--showroom-text-14, 14px)', margin: '0 auto',
               boxShadow: '0 0 20px rgba(0,102,255,0.4)',
             }}>VS</div>
           </div>
@@ -534,7 +534,7 @@ function EVComparator() {
         </motion.div>
 
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          {error && <div style={{ fontSize: 12, color: '#F87171', marginBottom: 12, maxWidth: 500, margin: '0 auto 12px' }}>⚠️ {error}</div>}
+          {error && <div style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#F87171', marginBottom: 12, maxWidth: 500, margin: '0 auto 12px' }}>⚠️ {error}</div>}
           <motion.button
             type="button"
             onClick={handleCompareClick}
@@ -544,7 +544,7 @@ function EVComparator() {
             style={{
               background: 'linear-gradient(135deg,#00A86B,#00FF88)',
               color: '#050810', border: 'none', borderRadius: 12,
-              padding: '14px 48px', fontSize: 15, fontWeight: 800,
+              padding: '14px 48px', fontSize: 'var(--showroom-text-15, 15px)', fontWeight: 800,
               cursor: comparing || !make1.trim() || !make2.trim() ? 'not-allowed' : 'pointer',
               opacity: !make1.trim() || !make2.trim() ? 0.5 : 1,
               display: 'inline-flex', alignItems: 'center', gap: 8,
@@ -573,22 +573,22 @@ function EVComparator() {
                 padding: '16px 14px',
               }}>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: 'white' }}>{vehicle1.make}</div>
-                  <div style={{ fontSize: 12, color: '#00D4FF' }}>{vehicle1.model}</div>
+                  <div style={{ fontSize: 'var(--showroom-text-16, 16px)', fontWeight: 800, color: 'white' }}>{vehicle1.make}</div>
+                  <div style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#00D4FF' }}>{vehicle1.model}</div>
                 </div>
                 <div style={{ textAlign: 'center', padding: '0 20px' }}>
-                  <div style={{ width: 40, height: 40, background: 'linear-gradient(135deg,#0066FF,#00D4FF)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: 12, margin: '0 auto' }}>VS</div>
+                  <div style={{ width: 40, height: 40, background: 'linear-gradient(135deg,#0066FF,#00D4FF)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: 'var(--showroom-text-12, 12px)', margin: '0 auto' }}>VS</div>
                 </div>
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: 'white' }}>{vehicle2.make}</div>
-                  <div style={{ fontSize: 12, color: '#00D4FF' }}>{vehicle2.model}</div>
+                  <div style={{ fontSize: 'var(--showroom-text-16, 16px)', fontWeight: 800, color: 'white' }}>{vehicle2.make}</div>
+                  <div style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#00D4FF' }}>{vehicle2.model}</div>
                 </div>
               </div>
               {specs.map((spec, i) => (
                 <SpecRow key={spec.key} label={spec.label} icon={spec.icon} val1={vehicle1[spec.key]} val2={vehicle2[spec.key]} highlight={i % 2 === 0} />
               ))}
               <div style={{ padding: '16px 20px', background: 'rgba(0,255,136,0.05)', borderTop: '1px solid rgba(0,255,136,0.1)', textAlign: 'center' }}>
-                <div style={{ fontSize: 12, color: '#9CA3AF' }}>✓ Green = Better value</div>
+                <div style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#9CA3AF' }}>✓ Green = Better value</div>
               </div>
             </motion.div>
           )}
@@ -596,7 +596,7 @@ function EVComparator() {
 
         {!vehicle1 && !vehicle2 && (
           <motion.div initial={{ opacity: 0 }} animate={inView ? { opacity: 1 } : {}} transition={{ delay: 0.5 }} style={{ textAlign: 'center', marginTop: 16 }}>
-            <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 12 }}>Quick compare examples:</div>
+            <div style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#6B7280', marginBottom: 12 }}>Quick compare examples:</div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
               {[
                 { label: 'Tata Nexon vs Mahindra XUV400', m1: 'Tata', mo1: 'Nexon', m2: 'Mahindra', mo2: 'XUV400' },
@@ -609,7 +609,7 @@ function EVComparator() {
                   onClick={() => handleQuickCompare(m1, mo1, m2, mo2)}
                   style={{
                     background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: 8, padding: '6px 14px', fontSize: 11, color: '#9CA3AF',
+                    borderRadius: 8, padding: '6px 14px', fontSize: 'var(--showroom-text-11, 11px)', color: '#9CA3AF',
                     cursor: 'pointer', fontFamily: 'inherit',
                   }}
                 >

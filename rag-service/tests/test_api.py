@@ -6,6 +6,7 @@ import types
 import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 stub = types.ModuleType("rag_chain")
 stub.ask_ev_question = lambda question, history, catalog_context=None: {"answer": "Use a compatible charger.", "mode": "rag", "sources": ["tata.txt"]}
@@ -37,6 +38,15 @@ class RagApiTests(unittest.TestCase):
     def test_rate_limit_provider_message_is_actionable(self):
         with patch.object(module, "ask_ev_question", side_effect=RuntimeError("429 rate limit")):
             self.assertIn("rate limit", self.client.post("/chat", json={"message": "EV?"}).json()["detail"])
+    def test_hinglish_buying_works_without_calling_a_custom_chain(self):
+        history = []
+        with patch.object(module, "ask_ev_question", side_effect=AssertionError("Buying dialogue must not need the custom model")) as model:
+            for q, expected in [('mujhe acchi budget me E vehicle leni hai', 'scooter/bike'), ('scooty chahiye', 'budget kitna'), ('mera budget ek lakh hai', 'TVS Orbiter')]:
+                r = self.client.post('/chat', json={'message':q,'history':history})
+                self.assertEqual(r.status_code, 200, r.text)
+                self.assertIn(expected, r.json()['answer'])
+                history += [{'role':'user','content':q}, {'role':'assistant','content':r.json()['answer'][:1200]}]
+            model.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
