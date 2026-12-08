@@ -233,3 +233,8 @@ test("five-page cap and fresh empty coverage are honest, and operators can disab
   });
   assert.equal((await disabled.stations(POINT)).dataMode, "snapshot");
 });
+
+test("one malformed connector cannot discard the other valid station specifications",()=>{
+  const s=normaliseIndiaStation(raw("mixed",{chargers:[null,{}, {guns:[null,{}, {standard:"__proto__",kw:100}]}, {count:1,guns:[{standard:"CCS2",kw:50}]}]}));
+  assert.equal(s.connections.length,1);assert.equal(s.connections[0].label,"CCS2");assert.equal(s.connections[0].powerKw,50);
+});

@@ -29,9 +29,10 @@ function normaliseIndiaStation(raw) {
   const area = clean(raw.city || raw.district, 100);
   const connections = new Map();
   for (const charger of (Array.isArray(raw.chargers) ? raw.chargers : []).slice(0, 30)) {
+    if (!charger || typeof charger !== "object") continue;
     for (const gun of (Array.isArray(charger.guns) ? charger.guns : []).slice(0, 10)) {
+      if (!gun || !Object.hasOwn(LABELS, gun.standard)) continue;
       const spec = LABELS[gun.standard];
-      if (!spec) continue;
       // Use a gun's power, never the summed charger/site rating (e.g. Bharat AC001 10kW).
       const powerKw = number(gun.kw),
         key = `${gun.standard}:${powerKw}`;
