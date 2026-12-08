@@ -183,3 +183,19 @@ test("browsers without WebGL still get the same native map and station details",
   ).not.toBeNull();
   expect(container.textContent).toContain("Fixture charging station");
 });
+
+test("combined coverage dates historical listings and vehicle filters keep scooters separate", async () => {
+  API.get.mockImplementation(async (path) => ({data:path === "/charging/config" ? {mode:"native",cities:[]} : {
+    mode:"native", dataMode:"combined", coverageNotice:"BEE listings are dated 26 Oct 2025. Coverage is incomplete.",
+    coverage:[{name:"BEE test directory",listedAt:"2025-10-26",fetchedAt:"2026-12-08",sourceUrl:"https://example.com/source",attribution:"BEE source attribution"}],
+    stations:[{...station,id:"car",vehicleClasses:["car"],listedAt:"2025-10-26"},{...station,id:"scooter",name:"Fixture scooter-only",vehicleClasses:["two_three_wheeler"]}],
+  }}));
+  await render();
+  expect(container.querySelectorAll(".charging-station-card")).toHaveLength(2);
+  expect(container.querySelector(".charging-coverage-note").textContent).toContain("2025");
+  expect(container.querySelector(".charging-directory-status").textContent).toContain("not live");
+  expect(container.querySelector(".charging-detail-meta").textContent).toContain("26 Oct 2025");
+  await change('select[aria-label="Vehicle category"]',"car");
+  expect(container.querySelectorAll(".charging-station-card")).toHaveLength(1);
+  expect(container.querySelector(".charging-list").textContent).not.toContain("scooter-only");
+});

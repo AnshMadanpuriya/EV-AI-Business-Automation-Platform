@@ -993,3 +993,9 @@
 @media (max-width:600px) {
  .charging-section .leaflet-control-zoom a { width:44px; height:44px; line-height:44px; }
 }
+
+.charging-coverage-note { display:flex; align-items:flex-start; gap:9px; padding:12px 14px; margin:12px 0; border:1px solid #26476a; border-radius:12px; background:#0c1d31; color:#bed4ed; font-size:var(--showroom-text-13,13px); line-height:1.6; overflow-wrap:anywhere; }
+.charging-coverage-note svg { flex-shrink:0; margin-top:3px; }
+.charging-source-summary { font-size:var(--showroom-text-12,12px); color:#9db3cc; line-height:1.6; overflow-wrap:anywhere; margin:6px 0; }
+.charging-source-summary a { color:#a7d4ff; }
+.charging-vehicle-label { display:block; color:#a9c2de; font-size:var(--showroom-text-12,12px); margin:4px 0; }

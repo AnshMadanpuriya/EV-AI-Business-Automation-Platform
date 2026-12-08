@@ -29,6 +29,7 @@ import "./ChargingStations.css";
 const ChargingMap = lazy(() => import("./ChargingMap"));
 const INITIAL = { name: "Indore", lat: 22.7196, lon: 75.8577 };
 const EMPTY_FILTERS = {
+  vehicle: "",
   connector: "",
   mode: "",
   minKw: "",
@@ -103,10 +104,14 @@ function StationDetails({ station, connection, onConnectionChange }) {
             <dd>{station.access || "Confirm with operator"}</dd>
           </div>
           <div>
-            <dt>Source verification</dt>
-            <dd>{displayDate(station.lastVerifiedAt)}</dd>
+            <dt>{station.listedAt ? "Directory listing date" : "Source verification"}</dt>
+            <dd>{displayDate(station.listedAt || station.lastVerifiedAt)}</dd>
           </div>
         </dl>
+        {station.vehicleClasses?.length > 0 && (
+          <p className="charging-muted">Listed for: {station.vehicleClasses.map(v => v === "car" ? "Cars" : "2/3 wheelers").join(" · ")}. Confirm the connector for your model.</p>
+        )}
+        {station.addressUnclear && <p className="charging-notice">The source address could not be read. Confirm this location with the operator.</p>}
         {station.accessNotes && (
           <p className="charging-muted">{station.accessNotes}</p>
         )}
@@ -480,6 +485,14 @@ export default function ChargingStations() {
               aria-label="Charging station filters"
             >
               <label>
+                Vehicle
+                <select aria-label="Vehicle category" value={filters.vehicle} onChange={changeFilter("vehicle")}>
+                  <option value="">All vehicles</option>
+                  <option value="car">Cars</option>
+                  <option value="two_three_wheeler">2/3 wheelers</option>
+                </select>
+              </label>
+              <label>
                 Connector
                 <select
                   aria-label="Connector"
@@ -547,6 +560,7 @@ export default function ChargingStations() {
               </button>
             </div>
           </details>
+          {data?.coverageNotice && <p className="charging-coverage-note" role="status"><Info size={16} />{data.coverageNotice}</p>}
           <div className="charging-workspace-heading">
             <div>
               <h3>
@@ -556,7 +570,7 @@ export default function ChargingStations() {
               <p role="status">
                 {loading
                   ? "Loading station directory…"
-                  : `${stations.length} station${stations.length === 1 ? "" : "s"} within ${radius} km`}
+                  : `${stations.length} station record${stations.length === 1 ? "" : "s"} within ${radius} km`}
               </p>
             </div>
             <div
@@ -659,6 +673,7 @@ export default function ChargingStations() {
                             "Connector not reported"}
                         </span>
                       </span>
+                      {station.vehicleClasses?.length > 0 && <span className="charging-vehicle-label">{station.vehicleClasses.map(v => v === "car" ? "Cars" : "2/3 wheelers").join(" · ")}</span>}
                       <span className={`charging-status ${station.status}`}>
                         {STATUS[station.status] || STATUS.unknown}
                       </span>
@@ -699,7 +714,9 @@ export default function ChargingStations() {
           <div className="charging-directory-status">
             <Info size={15} />
             <span>
-              {data?.dataMode === "snapshot"
+              {data?.dataMode === "combined"
+                ? "Combined station directories"
+                : data?.dataMode === "snapshot"
                 ? `Saved directory · ${displayDate(data.snapshotAt)}`
                 : data?.fetchedAt
                   ? `Directory fetched · ${displayDate(data.fetchedAt)}`
@@ -708,6 +725,9 @@ export default function ChargingStations() {
               status is not live.
             </span>
           </div>
+          {data?.coverage?.map(source => <p className="charging-source-summary" key={source.name}>
+            <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer">{source.name}</a> · listed {displayDate(source.listedAt)} · fetched {displayDate(source.fetchedAt)}{source.stale ? " · cached, refresh unavailable" : ""}
+          </p>)}
           {data?.notice && (
             <p className="charging-notice" role="status">
               {data.notice}
@@ -745,13 +765,14 @@ export default function ChargingStations() {
             {data?.dataMode === "snapshot"
               ? `This is a saved export from ${displayDate(data.snapshotAt)}, not a current network feed. `
               : ""}
-            Live free/busy slots and measured uptime are not supplied. Confirm
+            {data?.coverage?.map(source => <React.Fragment key={source.name}>{source.attribution} </React.Fragment>)}
+            Records from different networks may share a site. Vehicle filters include only records with a reported vehicle category. Live free/busy slots and measured uptime are not supplied. Confirm
             the connector, tariff, hours and working condition with the operator
             before travelling.{" "}
             {selected?.provider &&
               `Selected record: ${selected.provider}. ${selected.license} `}
             {data?.truncated &&
-              "Results limited to 100 records; narrow the radius. "}
+              "A source result limit was reached; narrow the radius for more local records. "}
             Location search © OpenStreetMap contributors.
           </p>
         </details>

@@ -109,7 +109,7 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
       element.textContent = String(index + 1);
       const marker = L.marker([station.lat, station.lon], {
         icon: L.divIcon({
-          className: `charging-pin ${station.id === selectedId ? "is-selected" : ""}`,
+          className: `charging-pin ${station.id === viewRef.current.selectedId ? "is-selected" : ""}`,
           html: element,
           iconSize: [32, 38],
           iconAnchor: [16, 38],
@@ -124,7 +124,13 @@ export default function ChargingMap({ point, stations, selectedId, onSelect }) {
       marker.on("click", () => onSelectRef.current(station.id));
       markers.current.set(station.id, marker);
     });
-  }, [stations, selectedId]);
+  }, [stations]);
+  useEffect(() => {
+    markers.current.forEach((marker,id) => {
+      marker.getElement()?.classList.toggle("is-selected", id === selectedId);
+      marker.setZIndexOffset(id === selectedId ? 1000 : 0);
+    });
+  }, [selectedId, stations]);
   useEffect(() => {
     const marker = markers.current.get(selectedId);
     if (

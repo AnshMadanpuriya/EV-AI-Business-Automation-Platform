@@ -60,6 +60,7 @@ export function connectorGroup(label = "") {
 export function matchingConnections(station, filters) {
   return station.connections.filter(
     (c) =>
+      (!filters.vehicle || c.vehicleClasses?.includes(filters.vehicle)) &&
       (!filters.connector || connectorGroup(c.label) === filters.connector) &&
       (!filters.mode || c.mode === filters.mode) &&
       (!filters.minKw || c.powerKw >= Number(filters.minKw)),
@@ -68,6 +69,7 @@ export function matchingConnections(station, filters) {
 export function filterStations(stations, filters) {
   return stations.filter(
     (s) =>
+      (!filters.vehicle || s.vehicleClasses?.includes(filters.vehicle)) &&
       (!filters.operator || s.operator === filters.operator) &&
       (!filters.hideUnavailable || s.status !== "reported-unavailable") &&
       ((!filters.connector && !filters.mode && !filters.minKw) ||

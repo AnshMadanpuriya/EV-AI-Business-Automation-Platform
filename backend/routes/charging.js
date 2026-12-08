@@ -1,10 +1,10 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const {
-  createChargingService,
   parseSearch,
 } = require("../services/chargingStations");
-function createChargingRouter(service = createChargingService()) {
+const { createChargingFinder } = require("../services/chargingCoverage");
+function createChargingRouter(service = createChargingFinder()) {
   const router = express.Router();
   router.use(
     rateLimit({

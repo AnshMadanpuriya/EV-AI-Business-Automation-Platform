@@ -324,3 +324,24 @@ test("no-WebGL browser keeps the native map and source details usable", async ({
     page.getByRole("article", { name: "Selected station details" }),
   ).toContainText("Jawahar Marg");
 });
+
+for (const width of [390,1366]) test(`combined India directory is readable and filterable at ${width}px`, async ({page},info) => {
+  await page.setViewportSize({width,height:900});
+  await page.route("**/api/charging/config", route=>json(route,{success:true,mode:"native",cities}));
+  const combined = stations.map((s,i)=>({...s, vehicleClasses:i===0?["car"]:["two_three_wheeler"],listedAt:"2025-10-26T00:00:00Z",provider:"Synthetic BEE adapter fixture"}));
+  await page.route("**/api/charging/stations?*",route=>json(route,{...payload,dataMode:"combined",stations:combined,
+    coverageNotice:"Locations from available directories; coverage is incomplete. BEE listings are dated 26 Oct 2025.",
+    coverage:[{name:"BEE QA directory",listedAt:"2025-10-26",fetchedAt:"2026-12-08",sourceUrl:"https://example.com",attribution:"Synthetic test source"}]}));
+  await page.goto("/#charging-stations");
+  await page.locator("#charging-stations").scrollIntoViewIfNeeded();
+  await expect(page.locator(".charging-coverage-note")).toContainText("2025");
+  await page.locator(".charging-filter-drawer summary").click();
+  await page.getByLabel("Vehicle category",{exact:true}).selectOption("car");
+  if(width<600)await page.getByRole("button",{name:"List",exact:true}).click();
+  await expect(page.locator(".charging-station-card")).toHaveCount(1);
+  await page.locator(".charging-station-card").click();
+  await expect(page.locator(".charging-detail")).toContainText("26 Oct 2025");
+  await expect(page.locator(".charging-directory-status")).toContainText("not live");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.screenshot({path:info.outputPath("combined-india-coverage.png")});
+});

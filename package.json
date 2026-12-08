@@ -29,7 +29,8 @@
     "accounts:setup": "node scripts/setup-accounts.cjs",
     "maintain": "node scripts/maintain.cjs",
     "check:sheets": "node scripts/check-sheets.cjs",
-    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs"
+    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs",
+    "check:charging": "node scripts/check-charging-coverage.cjs"
   },
   "keywords": [],
   "author": "",

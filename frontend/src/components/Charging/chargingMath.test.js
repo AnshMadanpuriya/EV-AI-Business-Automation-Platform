@@ -82,3 +82,23 @@ test("map and directions use encoded numeric coordinates", () => {
     "destination=22.7%2C75.8",
   );
 });
+
+test("vehicle category excludes unknown and incompatible records without guessing from network", () => {
+  const rows = [
+    { id:"car", vehicleClasses:["car"], connections:[] },
+    { id:"scooter", vehicleClasses:["two_three_wheeler"], connections:[] },
+    { id:"unknown", connections:[] },
+  ];
+  expect(filterStations(rows,{vehicle:"car"}).map(s=>s.id)).toEqual(["car"]);
+  expect(filterStations(rows,{vehicle:"two_three_wheeler"}).map(s=>s.id)).toEqual(["scooter"]);
+  expect(filterStations(rows,{})).toHaveLength(3);
+});
+
+test("car power filters cannot borrow a scooter-only gun at a mixed site", () => {
+  const site={vehicleClasses:["car","two_three_wheeler"],connections:[
+    {label:"CCS2",powerKw:25,mode:"DC",vehicleClasses:["car"]},
+    {label:"LEV DC",powerKw:60,mode:"DC",vehicleClasses:["two_three_wheeler"]},
+  ]};
+  expect(filterStations([site],{vehicle:"car",minKw:"50"})).toEqual([]);
+  expect(filterStations([site],{vehicle:"two_three_wheeler",minKw:"50"})).toHaveLength(1);
+});

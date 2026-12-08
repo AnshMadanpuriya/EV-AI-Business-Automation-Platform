@@ -36,6 +36,9 @@ jobs:
         env:
           PYTHONPATH: rag-service
           EV_LIVE_CONTEXT_ENABLED: 'false'
+      - name: Public charging directory smoke (external service)
+        run: npm run check:charging
+        continue-on-error: true
       - run: npm run build
         env:
           REACT_APP_API_URL: ''

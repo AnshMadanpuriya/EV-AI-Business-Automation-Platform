@@ -1,3 +1,4 @@
+process.env.CHARGING_INDIA_DIRECTORY_ENABLED = "false"; // Deterministic browser server: provider calls use intercepted fixtures.
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'browser-test-secret-that-is-only-used-for-local-tests';
 process.env.ALLOW_PUBLIC_REGISTRATION = 'false';
