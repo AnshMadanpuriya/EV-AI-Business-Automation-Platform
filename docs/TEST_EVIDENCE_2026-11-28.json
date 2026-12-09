@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-28",
+  "base": "71bdf9fbd47df7720c16ea28eccc76b0fcf0c9a6",
+  "tests": {
+    "backend": 77,
+    "frontend": 16,
+    "mongodb_integration": 13,
+    "workflow_policy": 3,
+    "python_domain": 22,
+    "python_api_stubbed": 6,
+    "total": 137,
+    "installer_safety": 9
+  },
+  "build": "pass",
+  "npm_production_audit": {
+    "root": 0,
+    "backend": 0,
+    "frontend": 0
+  },
+  "browser": {
+    "method": "Cloud Chromium; isolated synthetic database and provider configuration",
+    "widths": [
+      320,
+      360,
+      390,
+      768,
+      1366
+    ],
+    "landscape": [
+      768,
+      320
+    ],
+    "verified": [
+      "no horizontal document overflow at inspected widths",
+      "support panel containment and non-overlapping dock",
+      "voice to chat cleanup regression",
+      "chat saved and visible as queued in staff sync dashboard",
+      "admin dashboard and manager mobile navigation",
+      "client panel excludes CRM"
+    ]
+  },
+  "limitations": [
+    "no physical Windows execution or Android/iPhone device run",
+    "no actual Google write, live voice call, WhatsApp inbound capture, email delivery or payment settlement",
+    "Python API provider mocked; local user-modified rag_chain.py not inspected",
+    "no production security or sustained load certification"
+  ]
+}

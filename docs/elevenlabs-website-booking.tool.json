@@ -1,0 +1,94 @@
+{
+  "type": "client",
+  "name": "book_test_drive_website",
+  "description": "For the EV showroom website channel only: save a pending test-drive request after customer consent and read-back approval. Wait for success=true and the real bookingCode before reporting a saved request. Never claim a confirmed appointment.",
+  "expects_response": true,
+  "response_timeout_secs": 40,
+  "parameters": {
+    "type": "object",
+    "required": [
+      "name",
+      "email",
+      "phone",
+      "vehicle",
+      "date",
+      "timeSlot",
+      "city",
+      "pincode",
+      "testDriveMode",
+      "consent",
+      "customerConfirmed"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "email": {
+        "type": "string",
+        "description": "Customer-provided correctly spelled email. Read back to confirm. Never invent an address."
+      },
+      "phone": {
+        "type": "string",
+        "description": "Customer-provided 10-digit Indian mobile number; optional +91 prefix."
+      },
+      "vehicle": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string",
+        "description": "Customer-confirmed future date YYYY-MM-DD in Asia/Kolkata. Ask the customer to confirm the absolute date. Today is supplied in ev_today_india."
+      },
+      "timeSlot": {
+        "type": "string",
+        "description": "Allowed Asia/Kolkata slot only: 10:00 AM, 11:00 AM, 12:00 PM, 2:00 PM, 3:00 PM, 4:00 PM or 5:00 PM.",
+        "enum": [
+          "10:00 AM",
+          "11:00 AM",
+          "12:00 PM",
+          "2:00 PM",
+          "3:00 PM",
+          "4:00 PM",
+          "5:00 PM"
+        ]
+      },
+      "city": {
+        "type": "string"
+      },
+      "pincode": {
+        "type": "string"
+      },
+      "address": {
+        "type": "string",
+        "description": "Complete address required for home visits"
+      },
+      "testDriveMode": {
+        "type": "string",
+        "enum": [
+          "showroom",
+          "home"
+        ],
+        "description": "showroom visit or home test drive; home requires a complete address."
+      },
+      "consent": {
+        "type": "object",
+        "required": [
+          "privacyAccepted"
+        ],
+        "properties": {
+          "privacyAccepted": {
+            "type": "boolean",
+            "description": "True only after explicit permission to store/share details"
+          },
+          "emailUpdates": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "customerConfirmed": {
+        "type": "boolean",
+        "description": "True only after the customer approved the read-back and explicitly asked you to submit the request."
+      }
+    }
+  }
+}

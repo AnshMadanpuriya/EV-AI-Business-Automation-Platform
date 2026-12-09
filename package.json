@@ -1,19 +1,37 @@
 {
-  "name": "tata-motors-ev-fullstack_4",
+  "name": "ev-business-automation-platform",
   "version": "1.0.0",
-  "description": "> A production-ready full-stack SaaS application for AI-powered Electric Vehicle customer interactions.",
+  "description": "EV dealership automation MVP",
   "main": "index.js",
   "scripts": {
     "frontend": "cd frontend && npm start",
     "backend": "npm --prefix backend run dev",
-    "rag:start": "python -m uvicorn app:app --app-dir rag-service --reload --port 8000",
-    "rag:ingest": "python rag-service/ingest.py",
-    "setup:node": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "rag:start": "python -X utf8 -m uvicorn app:app --app-dir rag-service --reload --port 8000",
+    "rag:ingest": "python -X utf8 rag-service/ingest.py",
+    "setup:node": "npm ci && npm --prefix backend ci && npm --prefix frontend ci",
     "setup:rag": "python -m pip install -r rag-service/requirements.txt",
     "dev": "concurrently -n BACKEND,FRONTEND \"npm --prefix backend run dev\" \"npm --prefix frontend start\"",
     "dev:all": "concurrently -n BACKEND,FRONTEND,RAG \"npm --prefix backend run dev\" \"npm --prefix frontend start\" \"npm run rag:start\"",
+    "signup:enable": "node backend/scripts/enableSignup.js",
     "test": "npm --prefix backend test",
-    "verify": "npm test && npm --prefix frontend run build"
+    "verify": "npm run check:source && npm test && npm run test:frontend && npm run test:integration && npm run test:workflow && npm run build",
+    "start": "node scripts/start.cjs",
+    "build": "npm --prefix frontend run build",
+    "setup": "node scripts/configure.cjs",
+    "doctor": "node scripts/doctor.cjs",
+    "owner:create": "node scripts/create-owner.cjs",
+    "test:integration": "node --test tests/integration.test.cjs",
+    "test:e2e": "playwright test",
+    "benchmark": "node tests/benchmark.cjs",
+    "check:source": "node scripts/validate-source.cjs",
+    "test:rag": "python -m unittest discover -s rag-service/tests",
+    "test:frontend": "npm --prefix frontend test",
+    "accounts:setup": "node scripts/setup-accounts.cjs",
+    "maintain": "node scripts/maintain.cjs",
+    "check:sheets": "node scripts/check-sheets.cjs",
+    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs tests/voice-setup.test.cjs",
+    "check:charging": "node scripts/check-charging-coverage.cjs",
+    "voice:setup": "node scripts/setup-voice-booking.cjs"
   },
   "keywords": [],
   "author": "",
@@ -21,5 +39,12 @@
   "type": "commonjs",
   "dependencies": {
     "concurrently": "^9.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "mongodb-memory-server": "^11.4.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

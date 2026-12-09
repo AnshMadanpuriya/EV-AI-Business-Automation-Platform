@@ -4,8 +4,8 @@ const bcrypt = require('bcryptjs');
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true },
-  password: { type: String, required: true, minlength: 6 },
-  role: { type: String, enum: ['admin', 'agent', 'viewer', 'user'], default: 'viewer' },
+  password: { type: String, required: true, minlength: 8, select: false },
+  role: { type: String, enum: ['admin', 'manager', 'agent', 'viewer', 'user'], default: 'user' },
   company: { type: String, default: 'Tata Motors EV' },
   phone: { type: String, default: '' },
   avatar: { type: String, default: '' },
@@ -13,10 +13,9 @@ const userSchema = new mongoose.Schema({
   lastLogin: { type: Date }
 }, { timestamps: true });
 
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 userSchema.methods.comparePassword = async function(candidatePassword) {
