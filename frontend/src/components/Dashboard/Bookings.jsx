@@ -49,30 +49,35 @@ export default function Bookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
+  const [source,setSource] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [rescheduling, setRescheduling] = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options = {}) => {
     const version = ++requestVersion.current;
-    setLoading(true);
+    if(options.background !== true) setLoading(true);
     setError('');
     try {
       const query = new URLSearchParams({ limit: '24', page: String(page) });
       if (filter) query.set('status', filter);
+      if (source) query.set('source',source);
       const { data } = await API.get(`/bookings?${query.toString()}`);
       if (version !== requestVersion.current) return;
       setBookings(data.bookings);
       setTotal(data.total);
     } catch (requestError) {
       if (version !== requestVersion.current) return;
-      setBookings([]);
-      setTotal(0);
+      if(options.background !== true) { setBookings([]); setTotal(0); }
       setError(requestError.response?.data?.message || 'Cannot load live bookings.');
     } finally { if (version === requestVersion.current) setLoading(false); }
-  }, [filter, page]);
+  }, [filter, source, page]);
 
   useEffect(() => { load(); return () => { requestVersion.current++; }; }, [load]);
+
+  useEffect(() => { const refresh=()=>{void load();}; window.addEventListener('ev:booking-saved',refresh); window.addEventListener('focus',refresh); return ()=>{window.removeEventListener('ev:booking-saved',refresh);window.removeEventListener('focus',refresh);}; },[load]);
+
+  useEffect(() => { const timer=window.setInterval(()=>{if(!loading && document.visibilityState !== 'hidden')void load({background:true});},15000);return()=>window.clearInterval(timer);},[load,loading]);
 
   const replace = (booking) => { setBookings((current) => current.map((item) => item._id === booking._id ? booking : item)); void load(); };
 
@@ -107,6 +112,7 @@ export default function Bookings() {
           <div><div className="text-[10px] text-ev-cyan font-mono mb-1">{booking.bookingCode || booking._id?.slice(-8)}</div><div className="font-medium text-white text-sm">{booking.name}</div><div className="text-xs text-gray-500">{booking.phone}</div></div>
           <div className={`flex items-center gap-1.5 text-xs font-medium border rounded-full px-2.5 py-1 ${config.bg} ${config.color}`}><Icon size={11} /> {booking.status}</div>
         </div>
+        <div className="mb-3"><span className="text-xs px-2 py-1 rounded-lg border border-ev-blue/30 text-ev-cyan">{booking.source === 'elevenlabs' ? 'ElevenLabs voice' : 'Website form'}</span></div>
         <div className="grid grid-cols-2 gap-2 mb-3">
           <div className="flex items-center gap-1.5 text-xs text-gray-400"><Calendar size={12} className="text-ev-blue" />{new Date(booking.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
           <div className="flex items-center gap-1.5 text-xs text-gray-400"><Clock size={12} className="text-ev-cyan" />{booking.timeSlot}</div>
@@ -135,6 +141,7 @@ export default function Bookings() {
         <div><h1 className="font-display font-bold text-2xl text-white">Test-drive Operations</h1><p className="text-gray-500 text-sm">Confirm, reschedule and close the dealership booking lifecycle.</p></div>
         <button onClick={load} className="flex items-center gap-2 text-xs px-3 py-2 border border-ev-border rounded-lg text-gray-400 hover:text-white"><RefreshCw size={13} />Refresh</button>
       </div>
+      <div role="group" aria-label="Booking source" className="flex flex-wrap gap-2">{[['','All channels'],['elevenlabs','ElevenLabs voice'],['website','Website form']].map(([value,label])=><button key={value} type="button" aria-pressed={source===value} onClick={()=>{setSource(value);setPage(1);}} className={`text-sm px-4 py-2 rounded-lg border ${source===value ? 'bg-ev-blue border-ev-blue text-white' : 'border-ev-border text-gray-300'}`}>{label}</button>)}</div>
       {error && <div className="card border-yellow-400/30 bg-yellow-400/5 p-3 flex items-center gap-2 text-xs text-yellow-200"><AlertTriangle size={15} />{error}</div>}
       <div className="flex gap-2 flex-wrap">{['', 'pending', 'confirmed', 'completed', 'no-show', 'cancelled'].map((status) => <button key={status} onClick={() => { setFilter(status); setPage(1); }} className={`text-xs px-3 py-1.5 rounded-full border capitalize ${filter === status ? 'bg-ev-blue border-ev-blue text-white' : 'border-ev-border text-gray-400 hover:text-white'}`}>{status || 'All'}</button>)}</div>
       {loading ? <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{[...Array(6)].map((_, index) => <div key={index} className="card h-48 animate-pulse" />)}</div> : bookings.length === 0 ? <div className="card p-14 text-center text-gray-500">No bookings found.</div> : <>

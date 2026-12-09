@@ -17,3 +17,6 @@ downloads/
 test-results/
 playwright-report/
 .ev-update-backups/
+
+# Local ElevenLabs agent configuration backups
+.ev-agent-backups/

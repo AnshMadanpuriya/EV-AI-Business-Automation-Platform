@@ -43,6 +43,7 @@ const {
 const { cleanText, validateLead, validateBooking, safePagination } = require('./utils/validation');
 const { catalog, searchVehicles, retrieveKnowledge, localAnswer, contextFor, buyingGuidance } = require('./services/evKnowledge');
 const { voiceBookingAuth } = require('./middleware/voiceBooking');
+const { createVoiceBookingSession } = require('./middleware/voiceBookingSession');
 const { startSheetWorker } = require('./services/bookingSheetWorker');
 const { configured: sheetConfigured } = require('./services/bookingSheet');
 
@@ -110,6 +111,8 @@ app.use(require('compression')());
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false }));
 app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }));
 app.use(['/api/bookings', '/api/leads', '/api/enquiry'], rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
+app.use('/api/voice/session', rateLimit({ windowMs: 60 * 1000, max: 15, standardHeaders: true, legacyHeaders: false }));
+app.use('/api/voice/website-bookings', rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }));
 app.use('/api/voice/bookings', rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }));
 app.use(
   ['/api/payments/subscriptions', '/api/payments/subscription/cancel'],
@@ -495,6 +498,7 @@ const bookingReceipt = booking => ({ bookingCode: booking.bookingCode, status: b
 async function createBookingRequest(req, res) {
   let createdIntake = null;
   try {
+    if (req.voiceTransport === 'website-sdk' && req.body.customerConfirmed !== true) return res.status(400).json({ success:false, message:'Read back the details and ask the customer to approve submission first.' });
     const { errors, value } = validateBooking(req.body);
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
 
@@ -502,7 +506,7 @@ async function createBookingRequest(req, res) {
     if (idempotencyKey) {
       const previous = await Booking.findOne({ idempotencyKey });
       if (previous) {
-        const same = ['name', 'email', 'phone', 'vehicle', 'timeSlot', 'type', 'testDriveMode', 'address', 'city', 'pincode'].every(key => String(previous[key] || '') === String(value[key] || ''))
+        const same = previous.requestHash ? previous.requestHash === bookingRequestHash(value) : ['name', 'email', 'phone', 'vehicle', 'timeSlot', 'type', 'testDriveMode', 'address', 'city', 'pincode'].every(key => String(previous[key] || '') === String(value[key] || ''))
           && new Date(previous.date).getTime() === new Date(value.date).getTime();
         if (!same) return res.status(409).json({ success: false, message: 'That request identifier already belongs to a different booking. Do not claim the changed details were saved.' });
         return res.json({ success: true, duplicate: true, message: 'Booking request already received.', booking: bookingReceipt(previous) });
@@ -516,6 +520,7 @@ async function createBookingRequest(req, res) {
       status: { $nin: ['cancelled', 'no-show'] }
     });
     if (duplicate) {
+      if(req.bookingKey && duplicate.idempotencyKey === req.bookingKey && duplicate.requestHash === bookingRequestHash(value)) return res.json({success:true,duplicate:true,booking:bookingReceipt(duplicate),message:'Booking request already received.'});
       return res.status(409).json({ success: false, message: 'This customer already has a booking in that time slot.' });
     }
 
@@ -539,6 +544,8 @@ async function createBookingRequest(req, res) {
     const booking = await Booking.create({
       ...value,
       source: req.bookingSource || 'website',
+      voiceTransport: req.bookingSource === 'elevenlabs' ? (req.voiceTransport || 'server-webhook') : undefined,
+      voiceConversationId: req.bookingSource === 'elevenlabs' && /^[a-zA-Z0-9_-]{8,120}$/.test(req.body.conversationId || '') ? req.body.conversationId : undefined,
       requestHash: bookingRequestHash(value),
       date: new Date(value.date),
       bookingCode: createBookingCode(),
@@ -546,7 +553,15 @@ async function createBookingRequest(req, res) {
       idempotencyKey: idempotencyKey || undefined,
       status: 'pending'
     });
-    const automation = await recordBookingAutomation(booking, 'booking.created');
+    // A downstream notification failure must not turn a persisted request into a false booking failure.
+    let automation;
+    try { automation = await recordBookingAutomation(booking, 'booking.created'); }
+    catch {
+      automation = { status:'failed' };
+      booking.automation = { status:'failed', lastEvent:'booking.created', lastAttemptAt:new Date(), error:'Notification processing needs retry.' };
+      try { await booking.save(); } catch {}
+      console.error(`Booking ${booking.bookingCode} saved; notification processing needs attention.`);
+    }
 
     res.status(201).json({
       success: true,
@@ -555,6 +570,16 @@ async function createBookingRequest(req, res) {
       automation: { status: automation.status }
     });
   } catch (err) {
+    if (err.code === 11000 && req.bookingKey) {
+      try {
+        const previous = await Booking.findOne({idempotencyKey:req.bookingKey});
+        const check = validateBooking(req.body);
+        if(previous && !check.errors.length && previous.requestHash === bookingRequestHash(check.value)) {
+          if(createdIntake && String(previous.leadId)!==String(createdIntake) && !await Booking.exists({leadId:createdIntake})) await Lead.deleteOne({_id:createdIntake});
+          return res.json({success:true,duplicate:true,booking:bookingReceipt(previous),message:'Booking request already received.'});
+        }
+      } catch {}
+    }
     if (createdIntake) {
       try { if (!await Booking.exists({ leadId: createdIntake })) await Lead.deleteOne({ _id: createdIntake }); } catch {}
     }
@@ -565,6 +590,9 @@ async function createBookingRequest(req, res) {
 }
 app.post('/api/bookings', createBookingRequest);
 app.post('/api/voice/bookings', voiceBookingAuth, createBookingRequest);
+const voiceBookingSession = createVoiceBookingSession(JWT_SECRET);
+app.post('/api/voice/session', voiceBookingSession.issue);
+app.post('/api/voice/website-bookings', voiceBookingSession.authenticate, createBookingRequest);
 
 app.get('/api/integrations/status', authMiddleware, requireRole('admin','agent','viewer'), async (req,res) => {
   try {
@@ -603,6 +631,10 @@ app.get('/api/bookings', authMiddleware, requireRole('admin', 'agent', 'viewer')
     const filter = {};
     if (req.query.status) filter.status = req.query.status;
     if (req.query.type) filter.type = req.query.type;
+    if (req.query.source !== undefined) {
+      if (typeof req.query.source !== 'string' || !['website','elevenlabs'].includes(req.query.source)) return res.status(400).json({success:false,message:'Select a valid booking source.'});
+      filter.source = req.query.source === 'website' ? {$in:['website',null]} : 'elevenlabs';
+    }
     if (req.query.upcoming === 'true') filter.date = { $gte: new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00.000Z`) };
     const [bookings, total] = await Promise.all([
       Booking.find(filter).sort({ date: 1 }).skip((page - 1) * limit).limit(limit),

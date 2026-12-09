@@ -9,6 +9,8 @@ const bookingSchema = new mongoose.Schema({
   },
   name: { type: String, required: true },
   source: { type: String, enum: ['website', 'elevenlabs'], default: 'website' },
+  voiceTransport: { type:String, enum:['website-sdk','server-webhook'] },
+  voiceConversationId: { type:String, maxlength:120 },
   sheetSync: {
     status: { type: String, enum: ['queued', 'synced', 'failed'], default: 'queued' },
     version: { type: Number, default: 1 },
@@ -57,6 +59,7 @@ const bookingSchema = new mongoose.Schema({
   }]
 }, { timestamps: true });
 
+bookingSchema.index({ source:1, date:1 });
 bookingSchema.index({ date: 1, timeSlot: 1, location: 1, status: 1 });
 bookingSchema.index({ 'sheetSync.status': 1, 'sheetSync.nextAttemptAt': 1 });
 bookingSchema.pre('save', function(next) {

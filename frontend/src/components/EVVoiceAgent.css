@@ -42,3 +42,6 @@
  .support-dock[data-keyboard="true"] .eva-call-button { padding:10px 8px;gap:6px; }
  .support-dock[data-keyboard="true"] .eva-call-button span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
 }
+
+.eva-booking-receipt { display:grid; flex:none; gap:2px; margin:4px 12px; padding:8px 10px; border:1px solid #3478b5; border-radius:12px; background:#102c47; color:#d8eeff; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.eva-booking-receipt span { font-size:13px; }

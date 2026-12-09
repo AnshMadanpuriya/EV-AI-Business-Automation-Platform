@@ -204,3 +204,20 @@ test('concurrent retries of the same chat turn return one answer and one stored 
  const session=await mongoose.model('ChatSession').findOne({sessionId:payload.sessionId});assert.equal(session.messages.length,2);
  assert.equal(await mongoose.model('ChatSheetEvent').countDocuments({sessionId:payload.sessionId}),1);
 });
+
+test('website voice booking persists once, is separately filterable, and staff access stays protected', async()=>{
+ const capability=await request('/api/voice/session',{method:'POST',data:{}});assert.equal(capability.status,200);
+ const headers={'X-EV-Voice-Session':capability.body.token};
+ const data={...booking,phone:'9876543234',email:'voice-intake@example.com',timeSlot:'14:00',customerConfirmed:true,conversationId:'conv_voice_integration_123',consent:{privacyAccepted:true,emailUpdates:false}};
+ assert.equal((await request('/api/voice/website-bookings',{method:'POST',headers,data:{...data,customerConfirmed:false}})).status,400);
+ assert.equal((await request('/api/voice/website-bookings',{method:'POST',headers:{'X-EV-Voice-Session':ownerToken},data})).status,401);
+ const responses=await Promise.all([1,2,3].map(()=>request('/api/voice/website-bookings',{method:'POST',headers,data})));
+ assert.ok(responses.every(r=>[200,201].includes(r.status)),JSON.stringify(responses.map(r=>({status:r.status,body:r.body}))));
+ assert.equal(new Set(responses.map(r=>r.body.booking.bookingCode)).size,1);assert.equal(responses[0].body.booking.status,'pending');assert.equal(responses[0].body.booking.phone,undefined);
+ const voice=await request('/api/bookings?source=elevenlabs',{token:ownerToken});assert.equal(voice.status,200);assert.equal(voice.body.total,1);assert.equal(voice.body.bookings[0].voiceTransport,'website-sdk');assert.equal(voice.body.bookings[0].voiceConversationId,data.conversationId);assert.equal(voice.body.bookings[0].sheetSync.status,'queued');assert.equal(voice.body.bookings[0].timeSlot,'2:00 PM');
+ const changed=await request('/api/voice/website-bookings',{method:'POST',headers,data:{...data,vehicle:'Other EV'}});assert.equal(changed.status,409);
+ const web=await request('/api/bookings?source=website',{token:ownerToken});assert.ok(web.body.bookings.every(b=>b.source!=='elevenlabs'));
+ assert.equal((await request('/api/bookings?source=elevenlabs',{token:viewerToken})).status,403);
+ assert.equal((await request('/api/bookings?source[$ne]=website',{token:ownerToken})).status,400);
+ assert.equal(await mongoose.model('Lead').countDocuments({email:data.email}),1);
+});

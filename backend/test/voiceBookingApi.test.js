@@ -47,3 +47,12 @@ test('website and authenticated voice requests enter the same durable sheet queu
   assert.equal((await post('/api/voice/bookings', { ...body, vehicle: 'Other EV' })).status, 409);
   assert.equal((await post('/api/voice/bookings', { ...body, consent: { privacyAccepted: false } })).status, 400);
 });
+
+test('a saved request returns its real receipt even if post-save notification bookkeeping fails',async t=>{
+ const previousIndexes=app.locals.indexesReady;app.locals.indexesReady=true;const old=Object.getOwnPropertyDescriptor(mongoose.connection,'readyState');Object.defineProperty(mongoose.connection,'readyState',{configurable:true,value:1});
+ t.mock.method(Lead,'create',async()=>({_id:new mongoose.Types.ObjectId()}));t.mock.method(Booking,'findOne',async()=>null);
+ let saved;t.mock.method(Booking,'create',async values=>{saved=new Booking(values);saved.save=async()=>{throw Error('notification-save-unavailable');};return saved;});
+ const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));t.after(async()=>{await new Promise(r=>server.close(r));app.locals.indexesReady=previousIndexes;if(old)Object.defineProperty(mongoose.connection,'readyState',old);});
+ const res=await fetch(`http://127.0.0.1:${server.address().port}/api/voice/bookings`,{method:'POST',headers:{'Content-Type':'application/json','X-EV-Voice-Secret':process.env.ELEVENLABS_BOOKING_SECRET},body:JSON.stringify({name:'Notification QA',email:'notification@example.com',phone:'9876543254',date:new Date(Date.now()+3*86400000).toISOString().slice(0,10),timeSlot:'10:00',vehicle:'Nexon EV',city:'Indore',pincode:'452001',consent:{privacyAccepted:true},conversationId:'conv_notify_failure_123'})});
+ const body=await res.json();assert.equal(res.status,201);assert.equal(body.success,true);assert.equal(body.booking.bookingCode,saved.bookingCode);assert.equal(body.booking.status,'pending');assert.equal(body.automation.status,'failed');
+});

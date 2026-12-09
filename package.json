@@ -29,8 +29,9 @@
     "accounts:setup": "node scripts/setup-accounts.cjs",
     "maintain": "node scripts/maintain.cjs",
     "check:sheets": "node scripts/check-sheets.cjs",
-    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs",
-    "check:charging": "node scripts/check-charging-coverage.cjs"
+    "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs tests/voice-setup.test.cjs",
+    "check:charging": "node scripts/check-charging-coverage.cjs",
+    "voice:setup": "node scripts/setup-voice-booking.cjs"
   },
   "keywords": [],
   "author": "",
