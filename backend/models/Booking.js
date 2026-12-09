@@ -62,14 +62,13 @@ const bookingSchema = new mongoose.Schema({
 bookingSchema.index({ source:1, date:1 });
 bookingSchema.index({ date: 1, timeSlot: 1, location: 1, status: 1 });
 bookingSchema.index({ 'sheetSync.status': 1, 'sheetSync.nextAttemptAt': 1 });
-bookingSchema.pre('save', function(next) {
+bookingSchema.pre('save', function() {
   const fields = ['name', 'email', 'phone', 'vehicle', 'date', 'timeSlot', 'status', 'type', 'testDriveMode', 'address', 'city', 'pincode'];
   if (!this.isNew && fields.some(field => this.isModified(field))) {
     this.sheetSync.status = 'queued';
     this.sheetSync.version = (this.sheetSync.version || 0) + 1;
     this.sheetSync.nextAttemptAt = undefined;
   }
-  next();
 });
 
 bookingSchema.index({ phone: 1, date: 1, timeSlot: 1 }, {
