@@ -13,7 +13,7 @@ async function tick({ write = writeBooking } = {}) {
   try {
     // One Google write sequence at a time across backend processes. Retry after crashes via lease expiry.
     const lease = await Lease.findOneAndUpdate({ _id: 'booking-sheet', $or: [{ until: { $lte: new Date() } }, { owner }] },
-      { $set: { owner, until: new Date(Date.now() + 120000) } }, { upsert: true, new: true });
+      { $set: { owner, until: new Date(Date.now() + 120000) } }, { upsert: true, returnDocument: 'after' });
     acquired = lease.owner === owner;
     if (!acquired) return;
     const booking = await Booking.findOne({ 'sheetSync.status': { $in: ['queued', 'failed'] },

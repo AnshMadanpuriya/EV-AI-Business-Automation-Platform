@@ -1,5 +1,6 @@
 import { calculateEmi } from '../utils/loanMath';
 import Hero from '../components/Landing/Hero';
+import VoiceSignal from '../components/Voice/VoiceSignal';
 import { VOICE_AGENT_ID } from '../utils/config';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -383,11 +384,7 @@ function VoiceAgentSection() {
               </div>
             </div>
             <div style={{ padding: 20, background: '#080C14', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 3, height: 48 }}>
-                {[30,55,80,60,90,45,70,85,40,65,50,75,35,90,60].map((h, i) => (
-                  <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(0,102,255,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
-                ))}
-              </div>
+              <VoiceSignal />
               <p style={{ fontSize: 'var(--showroom-text-12, 12px)', color: '#6B7280', margin: 0 }}>{VOICE_AGENT_ID ? 'Open the microphone button, then choose “Start call”' : 'Voice calls are not available yet. Use the chat assistant for EV questions.'}</p>
             </div>
           </motion.div>

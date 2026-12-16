@@ -20,7 +20,7 @@
     "setup": "node scripts/configure.cjs",
     "doctor": "node scripts/doctor.cjs",
     "owner:create": "node scripts/create-owner.cjs",
-    "test:integration": "node --test tests/integration.test.cjs",
+    "test:integration": "node --test tests/integration.test.cjs tests/database-recovery.test.cjs",
     "test:e2e": "playwright test",
     "benchmark": "node tests/benchmark.cjs",
     "check:source": "node scripts/validate-source.cjs",
@@ -31,7 +31,8 @@
     "check:sheets": "node scripts/check-sheets.cjs",
     "test:workflow": "node --test tests/maintenance.test.cjs tests/start.test.cjs tests/support-layout.test.cjs tests/voice-setup.test.cjs",
     "check:charging": "node scripts/check-charging-coverage.cjs",
-    "voice:setup": "node scripts/setup-voice-booking.cjs"
+    "voice:setup": "node scripts/setup-voice-booking.cjs",
+    "check:db": "node scripts/check-database.cjs"
   },
   "keywords": [],
   "author": "",

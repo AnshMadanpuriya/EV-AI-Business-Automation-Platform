@@ -30,3 +30,11 @@ test('showroom update preserves custom workflow, credentials and RAG through pre
 test('showroom update accepts Windows CRLF files',()=>{const f=fixture(true);try{const r=f.run('--apply-only');assert.equal(r.status,0,r.stderr);}finally{f.clean();}});
 test('showroom update refuses unknown runtime edits before any write',()=>{const f=fixture();try{f.put('backend/server.js','// local custom work');const r=f.run('--apply-only');assert.equal(r.status,1);assert.match(r.stderr,/No files changed/);assert.equal(fs.existsSync(path.join(f.root,'backend/services/publicLead.js')),false);assert.equal(fs.existsSync(path.join(f.root,'.ev-update-backups')),false);}finally{f.clean();}});
 test('showroom rollback never overwrites newer changes',()=>{const f=fixture();try{assert.equal(f.run('--apply-only').status,0);f.put('frontend/src/utils/loanMath.js','// new edits');const r=f.run('--rollback','latest');assert.equal(r.status,1);assert.match(r.stderr,/Rollback stopped/);}finally{f.clean();}});
+test('showroom update accepts the installed pre-recovery revision and includes waveform and database recovery',()=>{
+ const f=fixture();try{
+  for(const entry of payload.files){const r=spawnSync('git',['show',`7683af782700df1051c78bf873ca449a9b6a9bb8:${entry.path}`],{cwd:repo,encoding:'utf8',maxBuffer:5000000});if(r.status===0)f.put(entry.path,r.stdout);else fs.rmSync(path.join(f.root,entry.path),{force:true});}
+  const result=f.run('--apply-only');assert.equal(result.status,0,result.stderr);
+  for(const p of ['backend/services/databaseConnection.js','scripts/check-database.cjs','frontend/src/components/Voice/VoiceSignal.jsx','frontend/src/components/Voice/VoiceSignal.css'])assert.equal(fs.readFileSync(path.join(f.root,p),'utf8'),fs.readFileSync(path.join(repo,p),'utf8'));
+  assert.match(JSON.parse(fs.readFileSync(path.join(f.root,'package.json'),'utf8')).scripts['check:db'],/check-database/);
+ }finally{f.clean();}
+});

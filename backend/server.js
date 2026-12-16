@@ -120,7 +120,7 @@ app.use(
 );
 
 // ─── Config ───────────────────────────────────────────────
-const MONGO_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/tatamotors-ev';
+const MONGO_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/tatamotors-ev';
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(48).toString('hex');
 const MISTRAL_API_KEY = process.env.MISTRAL_API_KEY || '';
 const MISTRAL_CHAT_MODEL = process.env.MISTRAL_CHAT_MODEL || 'mistral-small-latest';
@@ -131,20 +131,12 @@ if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || (proces
 }
 
 app.locals.indexesReady = false;
-async function connectDatabase() {
-  try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
-    await Promise.all(Object.values(mongoose.models).map(model => model.init()));
-    app.locals.indexesReady = true;
-    console.log('✅ MongoDB connected and indexes ready');
-    return true;
-  } catch (err) {
-    app.locals.indexesReady = false;
-    console.error('❌ MongoDB Error:', err.message);
-    await mongoose.disconnect();
-    return false;
-  }
-}
+const databaseConnection = require('./services/databaseConnection').createDatabaseConnection({
+  mongoose, uri: MONGO_URI,
+  getModels: () => Object.values(mongoose.models),
+  setReady: value => { app.locals.indexesReady = value; },
+});
+const connectDatabase = () => databaseConnection.connect();
 
 app.use('/api', (req, res, next) => {
   const databaseOptional = ['/health', '/ready', '/chat', '/assistant/status'].includes(req.path)
@@ -152,9 +144,9 @@ app.use('/api', (req, res, next) => {
     || req.path.startsWith('/charging/')
     || (req.method === 'GET' && req.path === '/payments/plans');
   if (databaseOptional || (mongoose.connection.readyState === 1 && app.locals.indexesReady)) return next();
-  return res.status(503).json({
+  return res.set('Retry-After', '5').status(503).json({
     success: false,
-    message: 'Database is not connected. Start local MongoDB or check the Atlas URI, network access and DNS.',
+    message: 'Our service is temporarily unavailable. Please retry shortly. Your request has not been confirmed.',
     requestId: req.requestId
   });
 });
@@ -435,7 +427,7 @@ app.put('/api/enquiry/:id', authMiddleware, requireRole('admin', 'agent'), async
     if (!['new', 'read', 'replied', 'closed'].includes(req.body.status)) {
       return res.status(400).json({ success: false, message: 'Select a valid enquiry status.' });
     }
-    const enquiry = await Enquiry.findByIdAndUpdate(req.params.id, { $set: { status: req.body.status } }, { new: true, runValidators: true });
+    const enquiry = await Enquiry.findByIdAndUpdate(req.params.id, { $set: { status: req.body.status } }, { returnDocument: 'after', runValidators: true });
     if (!enquiry) return res.status(404).json({ success: false, message: 'Not found' });
     res.json({ success: true, enquiry });
   } catch (err) {
@@ -619,7 +611,7 @@ app.post('/api/bookings/:id/sheet-retry', authMiddleware, requireRole('admin'), 
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid booking ID.' });
   try {
   const booking = await Booking.findByIdAndUpdate(req.params.id, { $set: { 'sheetSync.status': 'queued', 'sheetSync.error': '' },
-    $inc: { 'sheetSync.version': 1 }, $unset: { 'sheetSync.nextAttemptAt': '' } }, { new: true });
+    $inc: { 'sheetSync.version': 1 }, $unset: { 'sheetSync.nextAttemptAt': '' } }, { returnDocument: 'after' });
   if (!booking) return res.status(404).json({ success: false, message: 'Booking not found.' });
   res.json({ success: true, booking: bookingReceipt(booking) });
   } catch { res.status(503).json({ success: false, message: 'Could not queue sheet retry.' }); }
@@ -762,7 +754,7 @@ async function qualifyAndSaveLead(req, res) {
         },
         $push: { activities: { type: 'lead.qualified', detail: `Score ${qualification.score} (${qualification.temperature})`, actor: 'system' } }
       },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
     const automation = await dispatchAutomation('lead.qualified', {
       leadId: lead._id,
@@ -923,7 +915,7 @@ app.post('/api/leads/:id/handoff', authMiddleware, requireRole('admin', 'agent')
 
 app.delete('/api/leads/:id', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
-    const lead = await Lead.findByIdAndUpdate(req.params.id, { archivedAt: new Date(), automationPaused: true }, { new: true });
+    const lead = await Lead.findByIdAndUpdate(req.params.id, { archivedAt: new Date(), automationPaused: true }, { returnDocument: 'after' });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.json({ success: true, message: 'Lead archived' });
   } catch (err) {
@@ -1107,7 +1099,7 @@ app.post('/api/chat', async (req, res) => {
             }
           }
         },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
       );
     }
 
@@ -1654,7 +1646,7 @@ function startServer(port = PORT) {
   connectDatabase();
   const stopSheetWorker = startSheetWorker();
   const stopChatWorker = startChatSheetWorker();
-  server.once('close', () => { stopSheetWorker(); stopChatWorker(); });
+  server.once('close', () => { stopSheetWorker(); stopChatWorker(); databaseConnection.stop(); });
   return server;
 }
 

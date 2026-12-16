@@ -6,7 +6,7 @@ async function acquireOperationLock(key, durationMs = 60000) {
     await OperationLock.findOneAndUpdate(
       { key, expiresAt: { $lte: new Date() } },
       { $set: { owner, expiresAt: new Date(Date.now() + durationMs) } },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
     return { key, owner };
   } catch (error) { if (error.code === 11000) return null; throw error; }

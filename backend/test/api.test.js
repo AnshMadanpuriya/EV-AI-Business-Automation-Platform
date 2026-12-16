@@ -53,7 +53,7 @@ test('database-backed routes fail fast with an actionable 503', async () => {
     const response = await fetch(`${baseUrl}/api/leads`, { headers: { Authorization: 'Bearer invalid' } });
     const body = await response.json();
     assert.equal(response.status, 503);
-    assert.match(body.message, /Database is not connected/i);
+    assert.match(body.message, /temporarily unavailable/i);
   });
 });
 

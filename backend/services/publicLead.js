@@ -19,7 +19,7 @@ async function capturePublicLead(value, { type, detail = "", sessionId } = {}) {
           $setOnInsert: { ...insert, sessionId },
           $push: { activities: activity },
         },
-        { upsert: true, new: true, runValidators: true },
+        { upsert: true, returnDocument: 'after', runValidators: true },
       )
     : await Lead.create({ ...insert, activities: [activity] });
   return { lead, qualification };
