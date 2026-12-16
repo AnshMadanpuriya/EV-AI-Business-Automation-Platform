@@ -1,0 +1,11 @@
+# Vertical support dock and smooth 3-second slides — 29 November 2026
+
+The short-height/keyboard rules in the previous release changed the support dock to a horizontal row. That put WhatsApp beside the microphone, and the mic's visible Voice label overlapped the WhatsApp icon. All row overrides are removed: the launchers stay vertical on desktop, zoomed/short viewports, landscape and keyboards. WhatsApp remains immediately above the microphone, at the same 48x48 CSS-pixel size. The original white/green WhatsApp symbol and public wa.me number are retained on a #25d366 background. The floating Voice label and microphone tooltip are removed; accessibility labels remain.
+
+On short or keyboard-constrained screens, the assistant panel moves beside the vertical dock rather than moving the launchers into a row. Panel bounds remain capped and independent of the dock. The blue-violet microphone styling is retained.
+
+The carousel now changes every 3000ms. Image crossfades last 1.05 seconds and text crossfades 0.95 seconds, with text layers sharing a stable grid so the title/actions do not jump in height. The play/pause/resume button is removed. Manual slide navigation and horizontal touch swipes remain. Hidden tabs, an offscreen hero and open support panels still suspend background work. Spatial motion is reduced with reduced-motion preferences; gentle opacity fading is retained.
+
+Verification: 29 frontend tests and 18 layout checks passed, as did the production build. Tests cover exact 3000ms timing, manual reset, no pause/resume button, no Voice label/tooltip and a vertical dock at short/keyboard sizes. Cloud Chromium checks at 960x430, 1366x520, 768x320, 320x640 and 390x844 confirmed matched launcher sizes, WhatsApp directly above the mic, the original chat link, no floating labels/play controls and no horizontal document overflow. Open voice panels stayed within the viewport and clear of the dock at 960x430, 768x320, 320x320 and 390x844. The computed text fade was 0.95 seconds ease-in-out. No application console errors were observed in that pass.
+
+These are component and browser viewport checks, not physical phone/keyboard or live voice tests. The updater preserves env files, the local Python chain, accounts and database records; it applies only this UI correction and rebuilds the frontend.
