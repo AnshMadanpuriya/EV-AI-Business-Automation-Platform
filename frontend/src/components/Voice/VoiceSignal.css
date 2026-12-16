@@ -1,10 +1,8 @@
 .voice-signal { width:min(100%,220px); }
 .voice-signal__bars { height:56px; display:flex; align-items:center; justify-content:center; gap:4px; }
 .voice-signal__bars i { display:block; flex:0 0 4px; height:var(--signal-height); border-radius:4px; background:linear-gradient(180deg,#55ceff,#2563eb); transform:scaleY(.45); transform-origin:center; }
-/* Scoped opt-in also works when a visitor explicitly enables motion while their OS reduces it. */
+/* The showroom preview autoplays; offscreen and hidden-tab work stays paused. */
 .voice-signal[data-animate="true"] .voice-signal__bars i { animation:evVoiceSignal var(--signal-duration) ease-in-out var(--signal-delay) infinite !important; animation-play-state:paused !important; }
 .voice-signal[data-running="true"] .voice-signal__bars i { animation-play-state:running !important; }
-.voice-signal__caption { display:flex; align-items:center; justify-content:center; gap:12px; font-size:12px; color:#94a3b8; }
-.voice-signal__caption button { min-height:36px; padding:6px 8px; background:transparent; border:0; color:#a5d9ff; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.voice-signal__caption button:focus-visible { outline:2px solid #55ceff; outline-offset:2px; border-radius:6px; }
+.voice-signal__caption { display:flex; align-items:center; justify-content:center; min-height:36px; font-size:12px; color:#94a3b8; }
 @keyframes evVoiceSignal { 0%,100% { transform:scaleY(.32); } 50% { transform:scaleY(1); } }

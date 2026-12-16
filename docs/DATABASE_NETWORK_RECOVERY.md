@@ -39,6 +39,7 @@ Official references:
 ## Voice waveform
 
 The landing card shows an illustrative voice preview, not microphone volume.
-Its bars move by default; reduced-motion visitors can explicitly enable them
-with Animate signal. Pause signal stops them. Animation pauses offscreen or in
-a hidden tab; none of these controls opens the microphone or starts a call.
+Its bars autoplay while visible, without Pause signal or Animate signal controls.
+At the showroom owner's request this preview also animates with the OS reduced-motion
+setting enabled. Animation pauses offscreen or in a hidden tab to avoid unnecessary
+work. The preview does not open the microphone or start a call.
