@@ -1,0 +1,29 @@
+# Free public web service. MongoDB Atlas remains outside Render.
+# Select the same branch when creating the Blueprint. Only public build settings
+# belong here; input the actual MONGODB_URI in Render's secure configuration.
+services:
+  - type: web
+    name: ev-motion-labs
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: updates/ev-support-sync-20261128
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: RAG_SERVICE_URL
+        value: http://127.0.0.1:8000
+      - key: ALLOW_PUBLIC_REGISTRATION
+        value: "true"
+      - key: RAZORPAY_MODE
+        value: test
