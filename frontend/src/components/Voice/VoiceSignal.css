@@ -1,0 +1,8 @@
+.voice-signal { width:min(100%,220px); }
+.voice-signal__bars { height:56px; display:flex; align-items:center; justify-content:center; gap:4px; }
+.voice-signal__bars i { display:block; flex:0 0 4px; height:var(--signal-height); border-radius:4px; background:linear-gradient(180deg,#55ceff,#2563eb); transform:scaleY(.45); transform-origin:center; }
+/* The showroom preview autoplays; offscreen and hidden-tab work stays paused. */
+.voice-signal[data-animate="true"] .voice-signal__bars i { animation:evVoiceSignal var(--signal-duration) ease-in-out var(--signal-delay) infinite !important; animation-play-state:paused !important; }
+.voice-signal[data-running="true"] .voice-signal__bars i { animation-play-state:running !important; }
+.voice-signal__caption { display:flex; align-items:center; justify-content:center; min-height:36px; font-size:12px; color:#94a3b8; }
+@keyframes evVoiceSignal { 0%,100% { transform:scaleY(.32); } 50% { transform:scaleY(1); } }

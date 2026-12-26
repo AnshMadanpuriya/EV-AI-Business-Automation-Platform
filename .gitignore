@@ -11,3 +11,12 @@ build/
 dist/
 downloads/
 *.log
+.credentials/
+*service-account*.json
+.test-data/
+test-results/
+playwright-report/
+.ev-update-backups/
+
+# Local ElevenLabs agent configuration backups
+.ev-agent-backups/

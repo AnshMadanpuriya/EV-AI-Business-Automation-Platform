@@ -1,0 +1,10 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "node scripts/cloud-start.cjs"
+healthcheckPath = "/api/ready"
+healthcheckTimeout = 240
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "q": "mujhe acchi budget me E vehicle leni hai",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "acchi e vhicle batao",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "muje achhi ev chaiye",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "mujhe ev chahiye",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "mujhe ek electric vehicle leni hai",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "mujhe achi gaadi leni hai",
+      "category": "four_wheeler",
+      "budget": null,
+      "clarify": true,
+      "contains": "budget kitna"
+    },
+    {
+      "q": "scooty leni hai",
+      "category": "two_wheeler",
+      "budget": null,
+      "clarify": true,
+      "contains": "budget kitna"
+    },
+    {
+      "q": "1 lakh me acchi scooty chahiye",
+      "category": "two_wheeler",
+      "budget": 100000,
+      "clarify": false,
+      "contains": "TVS Orbiter"
+    },
+    {
+      "q": "ek lakh me achhi scooty leni hai",
+      "category": "two_wheeler",
+      "budget": 100000,
+      "clarify": false,
+      "contains": "TVS Orbiter"
+    },
+    {
+      "q": "mujhe acchi electric car 10 lakh me leni hai",
+      "category": "four_wheeler",
+      "budget": 1000000,
+      "clarify": true,
+      "contains": "on-road"
+    },
+    {
+      "q": "मुझे अच्छी बजट में E vehicle लेनी है",
+      "category": null,
+      "budget": null,
+      "clarify": true,
+      "contains": "scooter/bike"
+    },
+    {
+      "q": "मुझे अच्छी स्कूटी एक लाख में चाहिए",
+      "category": "two_wheeler",
+      "budget": 100000,
+      "clarify": false,
+      "contains": "TVS Orbiter"
+    }
+  ],
+  "amounts": {
+    "dedh lakh": 150000,
+    "dhai lakh": 250000,
+    "1 lakh 20 hazaar": 120000,
+    "80 hazar": 80000,
+    "budget 1L": 100000,
+    "१ लाख": 100000,
+    "एक लाख": 100000
+  },
+  "not_amounts": [
+    "range 100 km",
+    "3.1 kWh",
+    "budget -100000",
+    "Model 3",
+    "60 kW",
+    "20 vehicles"
+  ]
+}
