@@ -6,13 +6,17 @@
         "httpMethod": "POST",
         "path": "tataev-automation",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "authentication": "headerAuth"
       },
       "id": "1a2c08a2-9d3a-4f84-b6ce-f637d8fbec2c",
       "name": "TataEV Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [260, 300],
+      "position": [
+        260,
+        300
+      ],
       "webhookId": "tataev-phase1-events"
     },
     {
@@ -23,33 +27,61 @@
       "name": "Validate Event",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [500, 300]
+      "position": [
+        500,
+        300
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ { accepted: true, eventId: $json.eventId, event: $json.event, note: 'Connect provider and CRM nodes after Validate Event' } }}",
-        "options": { "responseCode": 202 }
+        "options": {
+          "responseCode": 202
+        }
       },
       "id": "5d40711a-3ea3-440d-a291-0738b7ad2ef8",
       "name": "Acknowledge",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [750, 300]
+      "position": [
+        750,
+        300
+      ]
     }
   ],
   "pinData": {},
   "connections": {
     "TataEV Webhook": {
-      "main": [[{ "node": "Validate Event", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Validate Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Validate Event": {
-      "main": [[{ "node": "Acknowledge", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Acknowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "versionId": "32c659a7-ec9e-46be-8f5a-8f0fced6ac58",
-  "meta": { "templateCredsSetupCompleted": false },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
   "tags": []
 }

@@ -8,6 +8,7 @@ function automationUrl(event) {
 }
 
 async function dispatchAutomation(event, data) {
+  if (data.dealershipId && data.dealershipId !== (process.env.PUBLIC_DEALERSHIP_ID || 'default')) return { status: 'not-configured', event };
   const url = automationUrl(event);
   if (!url) return { status: 'not-configured', event };
 
@@ -21,6 +22,7 @@ async function dispatchAutomation(event, data) {
   const body = JSON.stringify(envelope);
   const headers = { 'Content-Type': 'application/json', 'X-TataEV-Event': event };
   if (process.env.N8N_WEBHOOK_SECRET) {
+    headers['X-TataEV-Webhook-Secret'] = process.env.N8N_WEBHOOK_SECRET;
     headers['X-TataEV-Signature'] = crypto
       .createHmac('sha256', process.env.N8N_WEBHOOK_SECRET)
       .update(body)

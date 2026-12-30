@@ -17,9 +17,14 @@ const User = require('./models/User');
 const Lead = require('./models/Lead');
 const Booking = require('./models/Booking');
 const ChatSession = require('./models/ChatSession');
+const WhatsAppEvent = require('./models/WhatsAppEvent');
 const Subscription = require('./models/Subscription');
 const PaymentWebhookEvent = require('./models/PaymentWebhookEvent');
+const { dealershipId, publicDealership, scope } = require('./services/tenancy');
+const { issueSession, verifySession } = require('./services/conversation');
+const { captureLead } = require('./services/captureLead');
 const { qualifyLead } = require('./services/leadScoring');
+const { eligible, configurationError, equalSecret, recordReceipt, runDueFollowUps } = require('./services/followUps');
 const { dispatchAutomation } = require('./services/automation');
 const {
   getPaymentMode,
@@ -65,14 +70,14 @@ app.use(express.json({
   limit: '200kb',
   verify(req, res, buffer) {
     // Razorpay signatures must be checked against the exact bytes received.
-    if (req.originalUrl.startsWith('/api/payments/webhook')) {
+    if (req.originalUrl.startsWith('/api/payments/webhook') || req.originalUrl.startsWith('/api/integrations/whatsapp/webhook')) {
       req.rawBody = Buffer.from(buffer);
     }
   },
 }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false }));
 app.use('/api/chat', rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }));
-app.use(['/api/bookings', '/api/leads'], rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
+app.use(['/api/bookings', '/api/leads', '/api/enquiry'], rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
 app.use(
   ['/api/payments/subscriptions', '/api/payments/subscription/cancel'],
   rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false }),
@@ -103,7 +108,7 @@ async function connectDatabase() {
 }
 
 app.use('/api', (req, res, next) => {
-  const databaseOptional = ['/health', '/chat'].includes(req.path)
+  const databaseOptional = ['/health', '/chat', '/chat/session/start'].includes(req.path)
     || req.path.startsWith('/ev/')
     || (req.method === 'GET' && req.path === '/payments/plans');
   if (databaseOptional || mongoose.connection.readyState === 1) return next();
@@ -120,6 +125,7 @@ app.use('/api', (req, res, next) => {
 
 // Enquiry remains local; the main operational entities use the shared models.
 const enquirySchema = new mongoose.Schema({
+  dealershipId: { type: String, required: true, default: 'default', index: true },
   name:      { type: String, required: true },
   email:     { type: String, required: true },
   phone:     { type: String, default: '' },
@@ -192,7 +198,7 @@ async function askMistral(message, history) {
           role: 'system',
           content: `You are EVA, a practical AI assistant for Indian EV customers.
 Reply in the same language as the user, including natural Hinglish. Answer the actual question directly; never repeat a fixed support menu.
-Use the local vehicle data below for model names and specifications. Do not invent current prices, subsidies, availability, or specifications. If exact live data is unavailable, clearly say it should be verified.
+The local vehicle data below is historical and unverified for current variants; label all such specifications accordingly. Do not invent current prices, subsidies, availability, or specifications. If exact live data is unavailable, clearly say it should be verified.
 Keep normal answers concise and use short bullets where useful.
 
 LOCAL EV DATA:
@@ -371,10 +377,12 @@ const authMiddleware = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
     if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (!decoded.userId || decoded.purpose) return res.sendStatus(401);
     const user = await User.findById(decoded.userId);
     if (!user || !user.isActive) return res.status(401).json({ success: false, message: 'Invalid token' });
     req.user = user;
+    req.dealershipId = dealershipId(user);
     next();
   } catch {
     res.status(401).json({ success: false, message: 'Token expired or invalid' });
@@ -397,13 +405,14 @@ app.post('/api/auth/register', async (req, res) => {
     if (!safeName || !safeEmail || !password)
       return res.status(400).json({ success: false, message: 'Name, email and password required' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeEmail)) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
-    if (String(password).length < 8 || String(password).length > 72) return res.status(400).json({ success: false, message: 'Password must be 8 to 72 characters.' });
+    if (typeof password !== 'string' || password.length < 8 || password.length > 72) return res.status(400).json({ success: false, message: 'Password must be 8 to 72 characters.' });
 
     const exists = await User.findOne({ email: safeEmail });
     if (exists)
       return res.status(400).json({ success: false, message: 'Email already registered' });
 
     const userCount = await User.countDocuments();
+    if (userCount === 0 && process.env.NODE_ENV === 'production' && !equalSecret(req.get('X-TataEV-Bootstrap-Secret'), process.env.OWNER_BOOTSTRAP_SECRET)) return res.status(403).json({ success: false, message: 'Owner bootstrap requires the deployment secret.' });
     if (userCount > 0 && process.env.ALLOW_PUBLIC_REGISTRATION !== 'true') {
       return res.status(403).json({ success: false, message: 'Public registration is closed. Ask the dealership owner for access.' });
     }
@@ -414,11 +423,12 @@ app.post('/api/auth/register', async (req, res) => {
       password,
       phone: cleanText(phone, 30),
       company: cleanText(company, 120),
-      role: userCount === 0 ? 'admin' : 'viewer'
+      dealershipId: userCount === 0 ? 'default' : crypto.randomUUID(),
+      role: 'admin'
     });
     const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '8h' });
 
-    console.log(`✅ New user registered: ${safeEmail}`);
+    console.log('New account registered.');
     res.status(201).json({ success: true, message: 'Account created!', token, user: user.toJSON() });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -444,7 +454,7 @@ app.post('/api/auth/login', async (req, res) => {
     await user.save();
 
     const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '8h' });
-    console.log(`✅ User logged in: ${safeEmail}`);
+    console.log('Account login successful.');
     res.json({ success: true, message: 'Login successful', token, user: user.toJSON() });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -457,11 +467,24 @@ app.get('/api/auth/me', authMiddleware, (req, res) => {
 
 app.get('/api/auth/users', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
-    const users = await User.find().sort({ createdAt: -1 });
+    const users = await User.find(scope(req.dealershipId)).select('-password').sort({ createdAt: -1 });
     res.json({ success: true, users, total: users.length });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
+});
+
+app.post('/api/auth/users', authMiddleware, requireRole('admin'), async (req, res) => {
+  try {
+    const name = cleanText(req.body.name, 80);
+    const email = cleanText(req.body.email, 120).toLowerCase();
+    const { password, role } = req.body;
+    if (name.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || password.length < 12 || password.length > 72 || !['agent','viewer'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Valid name, email, password (12–72 characters), and agent/viewer role required.' });
+    }
+    const member = await User.create({ name, email, password, role, dealershipId: req.dealershipId, company: req.user.company });
+    return res.status(201).json({ success: true, user: member.toJSON() });
+  } catch (err) { return res.status(err.code === 11000 ? 409 : 500).json({ success: false, message: 'Unable to create staff account.' }); }
 });
 
 // ============================================================
@@ -480,13 +503,15 @@ app.post('/api/enquiry', async (req, res) => {
       phone,
       source: 'form',
       interest: detectedIntent === 'test-ride' ? 'test-ride' : detectedIntent === 'pricing' ? 'purchase' : 'general',
-      notes: message
+      notes: message,
+      consent: req.body.consent
     });
     if (leadValidation.errors.length) {
       return res.status(400).json({ success: false, message: leadValidation.errors[0], errors: leadValidation.errors });
     }
 
     const enquiry = await Enquiry.create({
+      dealershipId: publicDealership(),
       name: leadValidation.value.name,
       email: leadValidation.value.email,
       phone: leadValidation.value.phone,
@@ -495,32 +520,9 @@ app.post('/api/enquiry', async (req, res) => {
       ipAddress: req.ip || '',
     });
 
-    const identity = [{ email: leadValidation.value.email }];
-    if (leadValidation.value.phone) identity.push({ phone: leadValidation.value.phone });
-    const existingLead = await Lead.findOne({ $or: identity, archivedAt: { $exists: false } });
-    if (existingLead?.consent) {
-      leadValidation.value.consent = existingLead.consent.toObject ? existingLead.consent.toObject() : { ...existingLead.consent };
-    }
-    const qualification = qualifyLead(leadValidation.value);
-    const pipelineStatus = existingLead
-      ? qualification.temperature === 'hot' && ['new', 'contacted'].includes(existingLead.status) ? 'qualified' : existingLead.status
-      : qualification.temperature === 'hot' ? 'qualified' : 'new';
-    const lead = await Lead.findOneAndUpdate(
-      { $or: identity, archivedAt: { $exists: false } },
-      {
-        $set: {
-          ...leadValidation.value,
-          status: pipelineStatus,
-          score: qualification.score,
-          temperature: qualification.temperature,
-          scoreReasons: qualification.reasons,
-          nextBestAction: qualification.nextBestAction
-        },
-        $push: { activities: { type: 'enquiry.created', detail: detectedIntent, actor: 'customer' } }
-      },
-      { upsert: true, new: true, runValidators: true }
-    );
-    const automation = await dispatchAutomation('lead.qualified', {
+    const { lead, created } = await captureLead(leadValidation.value, publicDealership(), { type: 'enquiry.created', detail: detectedIntent, actor: 'customer' });
+    if (created) await dispatchAutomation('lead.qualified', {
+      dealershipId: lead.dealershipId,
       leadId: lead._id,
       enquiryId: enquiry._id,
       name: lead.name,
@@ -531,13 +533,11 @@ app.post('/api/enquiry', async (req, res) => {
       nextBestAction: lead.nextBestAction
     });
 
-    console.log(`📩 New enquiry from: ${name} (${email})`);
+    console.log('New enquiry saved:', enquiry._id.toString());
     res.status(201).json({
       success: true,
       message: 'Enquiry submitted and queued for dealership review.',
-      enquiry,
-      leadId: lead._id,
-      automation,
+      enquiryId: enquiry._id,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -547,7 +547,7 @@ app.post('/api/enquiry', async (req, res) => {
 app.get('/api/enquiry', authMiddleware, async (req, res) => {
   try {
     const { status, page = 1, limit = 20 } = req.query;
-    const filter = status ? { status } : {};
+    const filter = scope(req.dealershipId, typeof status === 'string' ? { status } : {});
     const enquiries = await Enquiry.find(filter)
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
@@ -561,7 +561,7 @@ app.get('/api/enquiry', authMiddleware, async (req, res) => {
 
 app.put('/api/enquiry/:id', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const enquiry = await Enquiry.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const enquiry = await Enquiry.findOneAndUpdate(scope(req.dealershipId, { _id: req.params.id }), { $set: { status: req.body.status } }, { new: true, runValidators: true });
     if (!enquiry) return res.status(404).json({ success: false, message: 'Not found' });
     res.json({ success: true, enquiry });
   } catch (err) {
@@ -578,6 +578,7 @@ function createBookingCode() {
 
 async function recordBookingAutomation(booking, event) {
   const result = await dispatchAutomation(event, {
+    dealershipId: booking.dealershipId,
     bookingId: booking._id,
     bookingCode: booking.bookingCode,
     name: booking.name,
@@ -595,7 +596,7 @@ async function recordBookingAutomation(booking, event) {
     notes: booking.notes,
     status: booking.status,
     leadId: booking.leadId,
-    adminEmail: process.env.BOOKING_ADMIN_EMAIL || '',
+    adminEmail: booking.dealershipId === publicDealership() ? process.env.BOOKING_ADMIN_EMAIL || '' : '',
     customerEmailEnabled: booking.consent?.emailUpdates !== false
   });
   booking.automation = {
@@ -608,23 +609,23 @@ async function recordBookingAutomation(booking, event) {
   return result;
 }
 
-app.post('/api/bookings', async (req, res) => {
+async function createBooking(req, res) {
   try {
     const { errors, value } = validateBooking(req.body);
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
 
     const idempotencyKey = cleanText(req.header('Idempotency-Key'), 120);
     if (idempotencyKey) {
-      const previous = await Booking.findOne({ idempotencyKey });
-      if (previous) return res.json({ success: true, duplicate: true, message: 'Booking request already received.', booking: previous });
+      const previous = await Booking.findOne(scope(publicDealership(), { idempotencyKey }));
+      if (previous) return res.json({ success: true, duplicate: true, message: 'Booking request already received.', booking: { bookingCode: previous.bookingCode, status: previous.status } });
     }
 
-    const duplicate = await Booking.findOne({
+    const duplicate = await Booking.findOne(scope(publicDealership(), {
       phone: value.phone,
       date: new Date(value.date),
       timeSlot: value.timeSlot,
       status: { $nin: ['cancelled', 'no-show'] }
-    });
+    }));
     if (duplicate) {
       return res.status(409).json({ success: false, message: 'This customer already has a booking in that time slot.', bookingCode: duplicate.bookingCode });
     }
@@ -643,34 +644,10 @@ app.post('/api/bookings', async (req, res) => {
     };
     const leadValidation = validateLead(leadInput);
     if (leadValidation.errors.length) return res.status(400).json({ success: false, message: leadValidation.errors[0], errors: leadValidation.errors });
-    const qualifiedInput = leadValidation.value;
-    const identity = [{ phone: value.phone }];
-    if (value.email) identity.push({ email: value.email });
-    const existingLead = await Lead.findOne({ $or: identity, archivedAt: { $exists: false } });
-    if (!Object.prototype.hasOwnProperty.call(req.body, 'consent') && existingLead?.consent) {
-      qualifiedInput.consent = existingLead.consent.toObject ? existingLead.consent.toObject() : { ...existingLead.consent };
-    }
-    const qualification = qualifyLead(qualifiedInput);
-    const pipelineStatus = existingLead
-      ? qualification.temperature === 'hot' && ['new', 'contacted'].includes(existingLead.status) ? 'qualified' : existingLead.status
-      : qualification.temperature === 'hot' ? 'qualified' : 'contacted';
-    const lead = await Lead.findOneAndUpdate(
-      { $or: identity, archivedAt: { $exists: false } },
-      {
-        $set: {
-          ...qualifiedInput,
-          score: qualification.score,
-          temperature: qualification.temperature,
-          scoreReasons: qualification.reasons,
-          nextBestAction: qualification.nextBestAction,
-          status: pipelineStatus
-        },
-        $push: { activities: { type: 'booking.created', detail: `${value.vehicle || value.type} on ${value.date}`, actor: 'customer' } }
-      },
-      { upsert: true, new: true, runValidators: true }
-    );
+    const { lead } = await captureLead(leadValidation.value, publicDealership(), { type: 'booking.created', detail: `${value.vehicle || value.type} on ${value.date}`, actor: 'customer' });
 
     const booking = await Booking.create({
+      dealershipId: publicDealership(),
       ...value,
       date: new Date(value.date),
       bookingCode: createBookingCode(),
@@ -691,18 +668,19 @@ app.post('/api/bookings', async (req, res) => {
     const duplicateKey = err.code === 11000;
     res.status(duplicateKey ? 409 : 500).json({ success: false, message: duplicateKey ? 'This booking request was already submitted.' : 'Server error while saving booking. Please try again.' });
   }
-});
+}
+app.post('/api/bookings', createBooking);
 
 app.get('/api/bookings', authMiddleware, async (req, res) => {
   try {
     const { page, limit } = safePagination(req.query);
     const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.type) filter.type = req.query.type;
+    if (typeof req.query.status === 'string') filter.status = req.query.status;
+    if (typeof req.query.type === 'string') filter.type = req.query.type;
     if (req.query.upcoming === 'true') filter.date = { $gte: new Date() };
     const [bookings, total] = await Promise.all([
-      Booking.find(filter).sort({ date: 1 }).skip((page - 1) * limit).limit(limit),
-      Booking.countDocuments(filter)
+      Booking.find(scope(req.dealershipId, filter)).sort({ date: 1 }).skip((page - 1) * limit).limit(limit),
+      Booking.countDocuments(scope(req.dealershipId, filter))
     ]);
     res.json({ success: true, bookings, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
@@ -712,7 +690,7 @@ app.get('/api/bookings', authMiddleware, async (req, res) => {
 
 app.put('/api/bookings/:id', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findOne(scope(req.dealershipId, { _id: req.params.id }));
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
     const previousStatus = booking.status;
     const allowed = {
@@ -741,16 +719,16 @@ app.post('/api/bookings/:id/reschedule', authMiddleware, requireRole('admin', 'a
   try {
     const { errors, value } = validateBooking({ date: req.body.date, timeSlot: req.body.timeSlot }, { partial: true });
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findOne(scope(req.dealershipId, { _id: req.params.id }));
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
     if (['completed', 'cancelled'].includes(booking.status)) return res.status(400).json({ success: false, message: 'Completed or cancelled bookings cannot be rescheduled.' });
-    const clash = await Booking.findOne({
+    const clash = await Booking.findOne(scope(req.dealershipId, {
       _id: { $ne: booking._id },
       phone: booking.phone,
       date: new Date(value.date),
       timeSlot: value.timeSlot,
       status: { $nin: ['cancelled', 'no-show'] }
-    });
+    }));
     if (clash) return res.status(409).json({ success: false, message: 'This customer already has another booking in that time slot.' });
     booking.rescheduleHistory.push({
       fromDate: booking.date,
@@ -772,7 +750,7 @@ app.post('/api/bookings/:id/reschedule', authMiddleware, requireRole('admin', 'a
 
 app.post('/api/bookings/:id/cancel', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findOne(scope(req.dealershipId, { _id: req.params.id }));
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
     if (booking.status === 'completed') return res.status(400).json({ success: false, message: 'A completed booking cannot be cancelled.' });
     if (booking.status === 'cancelled') return res.json({ success: true, duplicate: true, booking, automation: { status: booking.automation?.status || 'not-configured', event: null } });
@@ -795,35 +773,13 @@ function escapeRegex(value) {
 
 async function qualifyAndSaveLead(req, res) {
   try {
-    const { errors, value } = validateLead(req.body);
+    const tenant = req.dealershipId || publicDealership();
+    const { errors, value } = validateLead({ ...req.body, source: req.user ? 'manual' : 'form' });
     if (errors.length) return res.status(400).json({ success: false, message: errors[0], errors });
-    const identity = [];
-    if (value.email) identity.push({ email: value.email });
-    if (value.phone) identity.push({ phone: value.phone });
-    const existingLead = await Lead.findOne({ $or: identity, archivedAt: { $exists: false } });
-    if (!Object.prototype.hasOwnProperty.call(req.body, 'consent') && existingLead?.consent) {
-      value.consent = existingLead.consent.toObject ? existingLead.consent.toObject() : { ...existingLead.consent };
-    }
-    const qualification = qualifyLead(value);
-    const pipelineStatus = existingLead
-      ? qualification.temperature === 'hot' && ['new', 'contacted'].includes(existingLead.status) ? 'qualified' : existingLead.status
-      : qualification.temperature === 'hot' ? 'qualified' : 'new';
-    const lead = await Lead.findOneAndUpdate(
-      { $or: identity, archivedAt: { $exists: false } },
-      {
-        $set: {
-          ...value,
-          score: qualification.score,
-          temperature: qualification.temperature,
-          scoreReasons: qualification.reasons,
-          nextBestAction: qualification.nextBestAction,
-          status: pipelineStatus
-        },
-        $push: { activities: { type: 'lead.qualified', detail: `Score ${qualification.score} (${qualification.temperature})`, actor: 'system' } }
-      },
-      { upsert: true, new: true, runValidators: true }
-    );
-    const automation = await dispatchAutomation('lead.qualified', {
+    const { lead, created } = await captureLead(value, tenant, { type: 'lead.qualified', detail: 'New lead enquiry', actor: req.user?.email || 'customer' }, { staff: Boolean(req.user) });
+    const qualification = qualifyLead(lead.toObject());
+    const automation = created ? await dispatchAutomation('lead.qualified', {
+      dealershipId: lead.dealershipId,
       leadId: lead._id,
       name: lead.name,
       email: lead.email,
@@ -833,23 +789,24 @@ async function qualifyAndSaveLead(req, res) {
       score: lead.score,
       temperature: lead.temperature,
       nextBestAction: lead.nextBestAction
-    });
-    res.status(201).json({ success: true, lead, qualification, automation });
+    }) : { status: 'not-configured', event: 'lead.qualified' };
+    res.status(201).json(req.user ? { success: true, lead, qualification, automation } : { success: true, message: 'Your enquiry has been received.' });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Unable to qualify and save this lead.' });
+    res.status(err.status || 500).json({ success: false, message: err.status === 409 && req.user ? err.message : 'Unable to qualify and save this lead.' });
   }
 }
 
 app.post('/api/leads', qualifyAndSaveLead);
 app.post('/api/leads/qualify', qualifyAndSaveLead);
+app.post('/api/leads/manual', authMiddleware, requireRole('admin','agent'), qualifyAndSaveLead);
 
 app.get('/api/leads', authMiddleware, async (req, res) => {
   try {
     const { page, limit } = safePagination(req.query);
     const filter = { archivedAt: { $exists: false } };
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.source) filter.source = req.query.source;
-    if (req.query.temperature) filter.temperature = req.query.temperature;
+    if (typeof req.query.status === 'string') filter.status = req.query.status;
+    if (typeof req.query.source === 'string') filter.source = req.query.source;
+    if (typeof req.query.temperature === 'string') filter.temperature = req.query.temperature;
     if (req.query.attention === 'true') {
       filter.$or = [
         { temperature: 'hot', status: { $nin: ['converted', 'lost'] } },
@@ -859,16 +816,16 @@ app.get('/api/leads', authMiddleware, async (req, res) => {
     }
     if (req.query.search) {
       const search = escapeRegex(cleanText(req.query.search, 80));
-      filter.$or = [
+      filter.$and = [{ $or: [
         { name: { $regex: search, $options: 'i' } },
         { email: { $regex: search, $options: 'i' } },
         { phone: { $regex: search, $options: 'i' } },
         { vehicle: { $regex: search, $options: 'i' } }
-      ];
+      ] }];
     }
     const [leads, total] = await Promise.all([
-      Lead.find(filter).sort({ score: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-      Lead.countDocuments(filter)
+      Lead.find(scope(req.dealershipId, filter)).sort({ score: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Lead.countDocuments(scope(req.dealershipId, filter))
     ]);
     res.json({ success: true, leads, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
@@ -878,7 +835,7 @@ app.get('/api/leads', authMiddleware, async (req, res) => {
 
 app.get('/api/leads/:id', authMiddleware, async (req, res) => {
   try {
-    const lead = await Lead.findOne({ _id: req.params.id, archivedAt: { $exists: false } }).populate('assignedTo', 'name email');
+    const lead = await Lead.findOne(scope(req.dealershipId, { _id: req.params.id, archivedAt: { $exists: false } })).populate('assignedTo', 'name email');
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.json({ success: true, lead });
   } catch {
@@ -888,12 +845,13 @@ app.get('/api/leads/:id', authMiddleware, async (req, res) => {
 
 app.put('/api/leads/:id', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const lead = await Lead.findOne({ _id: req.params.id, archivedAt: { $exists: false } });
+    const lead = await Lead.findOne(scope(req.dealershipId, { _id: req.params.id, archivedAt: { $exists: false } }));
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     const allowed = ['name', 'email', 'phone', 'city', 'source', 'status', 'interest', 'vehicle', 'budget', 'purchaseTimeline', 'notes', 'tags', 'assignedTo', 'consent'];
     const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
     const validated = validateLead({ ...lead.toObject(), ...updates });
     if (validated.errors.length) return res.status(400).json({ success: false, message: validated.errors[0], errors: validated.errors });
+    if (updates.assignedTo && !await User.exists(scope(req.dealershipId, { _id: updates.assignedTo, isActive: true, role: { $in: ['admin','agent'] } }))) return res.status(400).json({ success: false, message: 'Invalid assignee.' });
     Object.assign(lead, updates);
     ['name', 'email', 'phone', 'city', 'source', 'interest', 'vehicle', 'budget', 'purchaseTimeline', 'notes'].forEach((field) => {
       if (updates[field] !== undefined) lead[field] = validated.value[field];
@@ -915,49 +873,105 @@ app.put('/api/leads/:id', authMiddleware, requireRole('admin', 'agent'), async (
 
 app.post('/api/leads/:id/follow-up', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const lead = await Lead.findOne({ _id: req.params.id, archivedAt: { $exists: false } });
+    const lead = await Lead.findOne(scope(req.dealershipId, { _id: req.params.id, archivedAt: { $exists: false } }));
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
-    if (lead.automationPaused) return res.status(409).json({ success: false, message: 'Automation is paused for this lead because a human handoff is active.' });
-    const channel = ['whatsapp', 'email', 'call'].includes(req.body.channel) ? req.body.channel : 'whatsapp';
-    if (channel === 'whatsapp' && !lead.consent?.whatsapp) {
-      return res.status(400).json({ success: false, message: 'WhatsApp consent is required before automated follow-up.' });
-    }
-    if (channel === 'email' && !lead.email) return res.status(400).json({ success: false, message: 'This lead does not have an email address.' });
-    if (channel === 'call' && !lead.phone) return res.status(400).json({ success: false, message: 'This lead does not have a phone number.' });
+    const { channel } = req.body;
+    if (!['email','whatsapp','call'].includes(channel) || !eligible(lead, channel)) return res.status(400).json({ success: false, message: 'Active lead, valid contact and explicit channel consent are required.' });
+    const configError = channel === 'call' ? '' : configurationError(channel, req.dealershipId);
+    if (configError) return res.status(503).json({ success: false, message: configError });
     const scheduledAt = req.body.scheduledAt ? new Date(req.body.scheduledAt) : new Date();
-    if (Number.isNaN(scheduledAt.getTime())) return res.status(400).json({ success: false, message: 'Invalid follow-up date.' });
-    const event = scheduledAt > new Date(Date.now() + 60 * 1000) ? 'lead.followup.scheduled' : 'lead.followup.requested';
-    lead.followUp = { channel, scheduledAt, status: 'scheduled', error: '' };
-    lead.activities.push({ type: event, detail: `${channel} at ${scheduledAt.toISOString()}`, actor: req.user.email });
-    await lead.save();
-    const automation = await dispatchAutomation(event, {
-      leadId: lead._id,
-      name: lead.name,
-      phone: lead.phone,
-      email: lead.email,
-      vehicle: lead.vehicle,
-      channel,
-      scheduledAt,
-      message: cleanText(req.body.message, 1000),
-      score: lead.score,
-      temperature: lead.temperature
-    });
-    lead.followUp.status = automation.status === 'delivered' ? (event.endsWith('scheduled') ? 'scheduled' : 'triggered') : 'failed';
-    lead.followUp.lastAttemptAt = new Date();
-    lead.followUp.error = automation.error || (automation.status === 'not-configured' ? 'n8n webhook is not configured' : '');
-    await lead.save();
-    res.json({ success: true, lead, automation });
-  } catch (err) {
-    res.status(500).json({ success: false, message: 'Unable to schedule follow-up.' });
-  }
+    if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt > new Date(Date.now() + 90*86400000)) return res.status(400).json({ success: false, message: 'Invalid follow-up date (maximum 90 days ahead).' });
+    const eventId = crypto.randomUUID();
+    const updated = await Lead.findOneAndUpdate(scope(req.dealershipId, {
+      _id: lead._id, archivedAt: { $exists: false }, automationPaused: { $ne: true }, status: { $nin: ['converted','lost'] },
+      'followUp.status': { $nin: ['scheduled','triggered','unknown'] }
+    }), { $set: { followUp: { channel, scheduledAt, eventId, status: 'scheduled', message: cleanText(req.body.message, 1000), updatedAt: new Date() } },
+      $push: { activities: { type: 'followup.scheduled', detail: channel + ' • ' + eventId, actor: req.user.email } } }, { new: true, runValidators: true });
+    if (!updated) return res.status(409).json({ success: false, message: 'Existing follow-up must be completed or reconciled first.' });
+    res.status(202).json({ success: true, lead: updated, automation: { status: 'scheduled', eventId } });
+  } catch { res.status(500).json({ success: false, message: 'Unable to schedule follow-up.' }); }
+});
+
+app.post('/api/leads/:id/follow-up/resolve', authMiddleware, requireRole('admin','agent'), async (req,res) => {
+  try {
+    const action = req.body.action;
+    const allowed = action === 'cancel' ? ['scheduled'] : action === 'complete' ? ['scheduled','unknown','sent','delivered','read','failed'] : [];
+    const base = { _id: req.params.id, 'followUp.status': { $in: allowed } };
+    if (action === 'complete') base.$or = [{ 'followUp.status': { $ne: 'scheduled' } }, { 'followUp.channel': 'call' }];
+    const lead = await Lead.findOneAndUpdate(scope(req.dealershipId, base), { $set: { 'followUp.status': action === 'cancel' ? 'cancelled' : 'completed', 'followUp.updatedAt': new Date() }, $push: { activities: { type: 'followup.' + action, actor: req.user.email, detail: 'Manager reconciliation' } } }, { new: true });
+    return lead ? res.json({ success: true, lead }) : res.status(409).json({ success: false, message: 'No eligible follow-up to resolve.' });
+  } catch { return res.status(400).json({ success: false, message: 'Invalid follow-up request.' }); }
+});
+
+app.post('/api/integrations/email/receipt', async (req,res) => {
+  if (!equalSecret(req.get('X-TataEV-Followup-Secret'), process.env.N8N_FOLLOWUP_SECRET)) return res.sendStatus(401);
+  const { eventId, providerId, status } = req.body;
+  if (!['delivered','failed'].includes(status)) return res.sendStatus(400);
+  try {
+    await recordReceipt({ tenant: publicDealership(), eventId, providerId, status, channel: 'email' });
+    return res.sendStatus(200);
+  } catch { return res.sendStatus(503); }
+});
+
+async function ingestWhatsApp(value, message) {
+  await WhatsAppEvent.init();
+  if (message?.type !== 'text' || typeof message.id !== 'string' || !message.text?.body || !/^91[6-9]\d{9}$/.test(message.from || '')) return;
+  const tenant = publicDealership();
+  // The provider message ID is unique; do not send duplicate replies on webhook retries.
+  let event;
+  try { event = await WhatsAppEvent.create({ dealershipId: tenant, providerMessageId: message.id }); }
+  catch (err) { if (err.code === 11000) return; throw err; }
+  try {
+    const phone = message.from.slice(2);
+    const name = cleanText(value.contacts?.find(c => c.wa_id === message.from)?.profile?.name || 'WhatsApp visitor', 80);
+    const question = String(message.text.body).trim().slice(0,500);
+    const sessionId = 'wa_' + crypto.createHmac('sha256', JWT_SECRET).update(tenant + ':' + message.from).digest('hex');
+    const { lead } = await captureLead({ name: name.length >= 3 ? name : 'WhatsApp visitor', phone, source: 'whatsapp', interest: 'general' }, tenant, { type: 'whatsapp.inbound', detail: 'Customer initiated message', actor: 'customer' });
+    await ChatSession.updateOne({ sessionId, dealershipId: tenant }, { $setOnInsert: { sessionId, dealershipId: tenant }, $set: { visitorName: name, leadId: lead._id }, $push: { messages: { $each: [{ role:'user', content: question, channel:'whatsapp', turnId: message.id }], $slice: -200 } } }, { upsert:true });
+    event.state = 'recorded'; await event.save();
+    if (process.env.WA_INBOUND_AUTO_REPLY !== 'true' || lead.automationPaused || !process.env.WA_ACCESS_TOKEN || !process.env.WA_GRAPH_VERSION) return;
+    const response = getLocalEVAnswer(question) + '\n\nPlease confirm current specifications and availability with the dealership.';
+    // A customer-initiated conversation permits a service reply, not marketing consent.
+    // Ignore delayed deliveries so a stale webhook cannot trigger an out-of-window text.
+    const receivedAt = Number(message.timestamp) * 1000;
+    if (!Number.isFinite(receivedAt) || Date.now() - receivedAt > 23*3600000 || receivedAt > Date.now() + 60000) return;
+    const sent = await axios.post(`https://graph.facebook.com/${process.env.WA_GRAPH_VERSION}/${process.env.WA_PHONE_NUMBER_ID}/messages`, {
+      messaging_product:'whatsapp', to:message.from, type:'text', text:{ body:response.slice(0,3000) }
+    }, { headers:{ Authorization:`Bearer ${process.env.WA_ACCESS_TOKEN}` }, timeout:10000, maxRedirects:0 });
+    event.replyId = sent.data?.messages?.[0]?.id;
+    event.state = event.replyId ? 'replied' : 'unknown';
+    await event.save();
+    if (event.replyId) await ChatSession.updateOne({ sessionId, dealershipId:tenant }, { $push:{ messages:{ $each:[{role:'assistant',content:response,channel:'whatsapp',turnId:message.id}],$slice:-200 } } });
+  } catch { event.state = 'unknown'; await event.save(); }
+}
+app.get('/api/integrations/whatsapp/webhook', (req,res) => {
+  if (req.query['hub.mode'] === 'subscribe' && equalSecret(req.query['hub.verify_token'], process.env.WA_VERIFY_TOKEN)) return res.send(String(req.query['hub.challenge'] || ''));
+  return res.sendStatus(403);
+});
+app.post('/api/integrations/whatsapp/webhook', async (req,res) => {
+  const secret = process.env.WA_APP_SECRET;
+  if (!secret || !req.rawBody || !equalSecret(req.get('X-Hub-Signature-256'), 'sha256=' + crypto.createHmac('sha256', secret).update(req.rawBody).digest('hex'))) return res.sendStatus(401);
+  try {
+    for (const entry of req.body.entry || []) for (const change of entry.changes || []) {
+      if (String(change.value?.metadata?.phone_number_id) !== process.env.WA_PHONE_NUMBER_ID) continue;
+      for (const message of change.value?.messages || []) await ingestWhatsApp(change.value, message);
+      for (const receipt of change.value?.statuses || []) {
+        const eventId = receipt.biz_opaque_callback_data || (await Lead.findOne(scope(publicDealership(), { 'followUp.providerId': receipt.id, 'followUp.channel': 'whatsapp' })).select('followUp.eventId'))?.followUp?.eventId;
+        if (eventId) await recordReceipt({ tenant: publicDealership(), eventId, providerId: receipt.id, status: receipt.status, channel: 'whatsapp' });
+      }
+    }
+    return res.sendStatus(200);
+  } catch { return res.sendStatus(503); }
 });
 
 app.post('/api/leads/:id/handoff', authMiddleware, requireRole('admin', 'agent'), async (req, res) => {
   try {
-    const lead = await Lead.findOne({ _id: req.params.id, archivedAt: { $exists: false } });
+    const lead = await Lead.findOne(scope(req.dealershipId, { _id: req.params.id, archivedAt: { $exists: false } }));
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     lead.automationPaused = true;
-    lead.assignedTo = req.body.assignedTo || req.user._id;
+    const assignee = req.body.assignedTo || req.user._id;
+    if (!await User.exists(scope(req.dealershipId, { _id: assignee, isActive: true, role: { $in: ['admin','agent'] } }))) return res.status(400).json({ success: false, message: 'Invalid assignee.' });
+    lead.assignedTo = assignee;
     lead.handoff = {
       status: 'requested',
       reason: cleanText(req.body.reason || 'Customer needs human assistance', 500),
@@ -966,6 +980,7 @@ app.post('/api/leads/:id/handoff', authMiddleware, requireRole('admin', 'agent')
     lead.activities.push({ type: 'lead.handoff.requested', detail: lead.handoff.reason, actor: req.user.email });
     await lead.save();
     const automation = await dispatchAutomation('lead.handoff.requested', {
+      dealershipId: lead.dealershipId,
       leadId: lead._id,
       name: lead.name,
       phone: lead.phone,
@@ -981,7 +996,7 @@ app.post('/api/leads/:id/handoff', authMiddleware, requireRole('admin', 'agent')
 
 app.delete('/api/leads/:id', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
-    const lead = await Lead.findByIdAndUpdate(req.params.id, { archivedAt: new Date(), automationPaused: true }, { new: true });
+    const lead = await Lead.findOneAndUpdate(scope(req.dealershipId, { _id: req.params.id }), { archivedAt: new Date(), automationPaused: true }, { new: true });
     if (!lead) return res.status(404).json({ success: false, message: 'Lead not found' });
     res.json({ success: true, message: 'Lead archived' });
   } catch (err) {
@@ -992,7 +1007,7 @@ app.delete('/api/leads/:id', authMiddleware, requireRole('admin'), async (req, r
 // ============================================================
 // ANALYTICS ROUTES — owner operations view
 // ============================================================
-async function buildOwnerStats() {
+async function buildOwnerStats(tenant) {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const activeLead = { archivedAt: { $exists: false } };
     const [
@@ -1002,42 +1017,42 @@ async function buildOwnerStats() {
       totalChats, recentChats, dailyLeads, leadsBySource, leadsByStatus, leadsByTemperature, bookingsByStatus,
       bookingsByType, attentionQueue, upcomingBookings, scoreSummary
     ] = await Promise.all([
-      User.countDocuments(),
-      Enquiry.countDocuments(),
-      Enquiry.countDocuments({ status: 'new' }),
-      Booking.countDocuments(),
-      Booking.countDocuments({ status: 'pending' }),
-      Booking.countDocuments({ status: 'completed' }),
-      Booking.countDocuments({ date: { $gte: new Date() }, status: { $in: ['pending', 'confirmed'] } }),
-      Lead.countDocuments(activeLead),
-      Lead.countDocuments({ ...activeLead, createdAt: { $gte: sevenDaysAgo } }),
-      Lead.countDocuments({ ...activeLead, status: 'converted' }),
-      Lead.countDocuments({ ...activeLead, temperature: 'hot', status: { $nin: ['converted', 'lost'] } }),
-      Lead.countDocuments({ ...activeLead, temperature: 'warm', status: { $nin: ['converted', 'lost'] } }),
-      Lead.countDocuments({ ...activeLead, 'followUp.status': 'scheduled', 'followUp.scheduledAt': { $lte: new Date() } }),
-      Lead.countDocuments({ ...activeLead, 'handoff.status': 'requested' }),
-      Booking.countDocuments({ 'automation.status': 'failed' }),
-      Lead.countDocuments({ ...activeLead, 'followUp.status': 'failed' }),
-      ChatSession.countDocuments(),
-      ChatSession.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+      User.countDocuments(scope(tenant, {})),
+      Enquiry.countDocuments(scope(tenant, {})),
+      Enquiry.countDocuments(scope(tenant, { status: 'new' })),
+      Booking.countDocuments(scope(tenant, {})),
+      Booking.countDocuments(scope(tenant, { status: 'pending' })),
+      Booking.countDocuments(scope(tenant, { status: 'completed' })),
+      Booking.countDocuments(scope(tenant, { date: { $gte: new Date() }, status: { $in: ['pending', 'confirmed'] } })),
+      Lead.countDocuments(scope(tenant, activeLead)),
+      Lead.countDocuments(scope(tenant, { ...activeLead, createdAt: { $gte: sevenDaysAgo } })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, status: 'converted' })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, temperature: 'hot', status: { $nin: ['converted', 'lost'] } })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, temperature: 'warm', status: { $nin: ['converted', 'lost'] } })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, 'followUp.status': 'scheduled', 'followUp.scheduledAt': { $lte: new Date() } })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, 'handoff.status': 'requested' })),
+      Booking.countDocuments(scope(tenant, { 'automation.status': 'failed' })),
+      Lead.countDocuments(scope(tenant, { ...activeLead, 'followUp.status': { $in: ['failed','unknown'] } })),
+      ChatSession.countDocuments(scope(tenant, {})),
+      ChatSession.countDocuments(scope(tenant, { createdAt: { $gte: sevenDaysAgo } })),
       Lead.aggregate([
-        { $match: { ...activeLead, createdAt: { $gte: sevenDaysAgo } } },
+        { $match: scope(tenant, { ...activeLead, createdAt: { $gte: sevenDaysAgo } }) },
         { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
         { $sort: { _id: 1 } }
       ]),
-      Lead.aggregate([{ $match: activeLead }, { $group: { _id: '$source', count: { $sum: 1 } } }]),
-      Lead.aggregate([{ $match: activeLead }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
-      Lead.aggregate([{ $match: activeLead }, { $group: { _id: '$temperature', count: { $sum: 1 } } }]),
-      Booking.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-      Booking.aggregate([{ $group: { _id: '$type', count: { $sum: 1 } } }]),
-      Lead.find({
+      Lead.aggregate([{ $match: scope(tenant, activeLead) }, { $group: { _id: '$source', count: { $sum: 1 } } }]),
+      Lead.aggregate([{ $match: scope(tenant, activeLead) }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Lead.aggregate([{ $match: scope(tenant, activeLead) }, { $group: { _id: '$temperature', count: { $sum: 1 } } }]),
+      Booking.aggregate([{ $match: scope(tenant) }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Booking.aggregate([{ $match: scope(tenant) }, { $group: { _id: '$type', count: { $sum: 1 } } }]),
+      Lead.find(scope(tenant, {
         ...activeLead,
         status: { $nin: ['converted', 'lost'] },
-        $or: [{ temperature: 'hot' }, { 'handoff.status': 'requested' }, { 'followUp.status': 'failed' }]
-      }).sort({ score: -1, createdAt: 1 }).limit(6).select('name vehicle score temperature nextBestAction followUp handoff createdAt'),
-      Booking.find({ date: { $gte: new Date() }, status: { $in: ['pending', 'confirmed'] } })
+        $or: [{ temperature: 'hot' }, { 'handoff.status': 'requested' }, { 'followUp.status': { $in: ['failed','unknown'] } }]
+      })).sort({ score: -1, createdAt: 1 }).limit(6).select('name vehicle score temperature nextBestAction followUp handoff createdAt'),
+      Booking.find(scope(tenant, { date: { $gte: new Date() }, status: { $in: ['pending', 'confirmed'] } }))
         .sort({ date: 1 }).limit(6).select('bookingCode name vehicle date timeSlot status automation'),
-      Lead.aggregate([{ $match: activeLead }, { $group: { _id: null, average: { $avg: '$score' } } }])
+      Lead.aggregate([{ $match: scope(tenant, activeLead) }, { $group: { _id: null, average: { $avg: '$score' } } }])
     ]);
 
     const conversionRate = totalLeads ? Number(((convertedLeads / totalLeads) * 100).toFixed(1)) : 0;
@@ -1057,7 +1072,7 @@ async function buildOwnerStats() {
 
 app.get('/api/analytics/dashboard', authMiddleware, async (req, res) => {
   try {
-    res.json({ success: true, stats: await buildOwnerStats() });
+    res.json({ success: true, stats: await buildOwnerStats(req.dealershipId) });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Unable to calculate dashboard metrics.' });
   }
@@ -1065,7 +1080,7 @@ app.get('/api/analytics/dashboard', authMiddleware, async (req, res) => {
 
 app.get('/api/analytics/owner', authMiddleware, async (req, res) => {
   try {
-    res.json({ success: true, stats: await buildOwnerStats() });
+    res.json({ success: true, stats: await buildOwnerStats(req.dealershipId) });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Unable to calculate owner metrics.' });
   }
@@ -1074,101 +1089,94 @@ app.get('/api/analytics/owner', authMiddleware, async (req, res) => {
 // ============================================================
 // CHAT ROUTE (Mistral AI with grounded local fallback)
 // ============================================================
-app.post('/api/chat', async (req, res) => {
+const conversationLimiter = rateLimit({ windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false });
+app.use('/api/integrations/voice', conversationLimiter);
+app.post('/api/chat/session/start', (req,res) => res.json({ success: true, ...issueSession(JWT_SECRET) }));
+
+async function chatTurn(req, res, channel = 'text') {
+  const question = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+  if (!question || question.length > 500) return res.status(400).json({ success: false, message: 'A message of 1–500 characters is required.' });
+  let sessionId;
+  let token = req.body.sessionToken;
   try {
-    const { message, history, sessionId, visitorName, visitorEmail } = req.body;
-    const question = String(message || '').trim();
-    const activeSessionId = cleanText(sessionId, 120) || `s_${crypto.randomUUID()}`;
-
-    if (!question) {
-      return res.status(400).json({ success: false, message: 'Message required' });
-    }
-
-    if (question.length > 500) {
-      return res.status(400).json({ success: false, message: 'Message is too long' });
-    }
-
-    let leadRecord = null;
-    if (visitorEmail && mongoose.connection.readyState === 1) {
-      const chatLead = {
-        name: cleanText(visitorName || 'Visitor', 80),
-        email: cleanText(visitorEmail, 120).toLowerCase(),
-        source: 'chatbot',
-        sessionId: activeSessionId,
-        interest: detectChatIntent(question) === 'test-ride' ? 'test-ride' : 'general'
-      };
-      const qualification = qualifyLead(chatLead);
-      leadRecord = await Lead.findOneAndUpdate(
-        { email: chatLead.email },
-        {
-          $set: {
-            ...chatLead,
-            score: qualification.score,
-            temperature: qualification.temperature,
-            scoreReasons: qualification.reasons,
-            nextBestAction: qualification.nextBestAction
-          },
-          $push: { activities: { type: 'chat.message', detail: detectChatIntent(question), actor: 'customer' } }
-        },
-        { upsert: true, new: true }
-      );
-    }
-
-    let response;
-    let mode = 'local';
-
-    try {
-      response = await askMistral(question, history);
-      mode = 'mistral';
-    } catch (aiError) {
-      const providerStatus = aiError.response?.status || aiError.code || aiError.message;
-      console.warn(`Mistral unavailable; using local EV knowledge: ${providerStatus}`);
-      response = getLocalEVAnswer(question);
-    }
-
-    const intent = detectChatIntent(question);
-    if (mongoose.connection.readyState === 1) {
-      await ChatSession.findOneAndUpdate(
-        { sessionId: activeSessionId },
-        {
-          $set: {
-            visitorName: cleanText(visitorName || 'Visitor', 80),
-            visitorEmail: cleanText(visitorEmail, 120).toLowerCase(),
-            intent,
-            ...(leadRecord ? { leadId: leadRecord._id } : {})
-          },
-          $push: {
-            messages: {
-              $each: [
-                { role: 'user', content: question, timestamp: new Date() },
-                { role: 'assistant', content: response, timestamp: new Date() }
-              ]
-            }
-          }
-        },
-        { upsert: true, new: true, runValidators: true }
-      );
-    }
-
-    res.json({
-      success: true,
-      response,
-      mode,
-      intent,
-      sessionId: activeSessionId,
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    if (!token && channel === 'text') ({ sessionId, sessionToken: token } = issueSession(JWT_SECRET));
+    else sessionId = verifySession(token, JWT_SECRET);
+  } catch { return res.status(401).json({ success: false, message: 'Conversation expired. Start a new conversation.' }); }
+  const tenant = publicDealership();
+  const connected = mongoose.connection.readyState === 1;
+  if (channel === 'voice' && !connected) return res.status(503).json({ success: false, message: 'Voice memory unavailable.' });
+  const turnId = cleanText(req.body.turnId, 100);
+  const sessionFilter = scope(tenant, { sessionId });
+  const session = connected ? await ChatSession.findOne(sessionFilter) : null;
+  if (turnId && session?.messages.some(item => item.turnId === turnId && item.role === 'assistant')) {
+    const message = session.messages.find(item => item.turnId === turnId && item.role === 'assistant');
+    return res.json({ success: true, response: message.content, mode: message.mode || 'stored', sessionId, sessionToken: token, persisted: true });
   }
-});
+  const history = connected ? sanitizeChatHistory(session?.messages || []) : sanitizeChatHistory(req.body.history);
+  let response, mode = 'local', sources = [];
+  try {
+    const ragUrl = process.env.RAG_SERVICE_URL || 'http://127.0.0.1:8000';
+    const result = await axios.post(ragUrl.replace(/\/$/, '') + '/chat', { message: question, history }, { timeout: 20000, maxRedirects: 0 });
+    if (typeof result.data?.answer !== 'string' || !result.data.answer.trim()) throw new Error('Empty RAG answer');
+    response = result.data.answer;
+    mode = result.data.mode === 'rag' ? 'rag' : 'mistral';
+    sources = Array.isArray(result.data.sources) ? result.data.sources.slice(0,8) : [];
+  } catch {
+    try { response = await askMistral(question, history); mode = 'mistral'; }
+    catch { response = getLocalEVAnswer(question) + '\n\nLocal reference only: model specifications may be outdated; verify with the manufacturer.'; }
+  }
+  response = String(response).slice(0,12000);
+  const intent = detectChatIntent(question);
+  if (connected) {
+    await ChatSession.updateOne({ sessionId, dealershipId: tenant }, {
+      $setOnInsert: { sessionId, dealershipId: tenant },
+      $set: { intent },
+      $push: { messages: { $each: [
+        { role: 'user', content: question, channel, turnId },
+        { role: 'assistant', content: response, channel, turnId, mode }
+      ], $slice: -200 } }
+    }, { upsert: true, runValidators: true });
+  }
+  return res.json({ success: true, response, mode, sources, intent, sessionId, sessionToken: token, persisted: connected });
+}
+function asyncRoute(handler) {
+  return (req,res,next) => Promise.resolve(handler(req,res)).catch(next);
+}
+app.post('/api/chat', asyncRoute((req,res) => chatTurn(req,res)));
+function voiceAuth(req,res,next) {
+  if (!equalSecret(req.get('X-TataEV-Voice-Secret'), process.env.ELEVENLABS_TOOL_SECRET)) return res.sendStatus(401);
+  return next();
+}
+app.post('/api/integrations/voice/turn', voiceAuth, asyncRoute((req,res) => chatTurn(req,res,'voice')));
+
+async function captureConversationLead(req,res,channel) {
+  let sessionId;
+  try { sessionId = verifySession(req.body.sessionToken, JWT_SECRET); }
+  catch { return res.status(401).json({ success: false, message: 'Conversation expired.' }); }
+  if (req.body.confirmed !== true) return res.status(400).json({ success: false, message: 'Customer must confirm contact details before lead capture.' });
+  const { errors, value } = validateLead({ ...req.body, source: channel === 'voice' ? 'voice' : 'chatbot', sessionId });
+  if (errors.length) return res.status(400).json({ success: false, message: errors[0] });
+  const tenant = publicDealership();
+  const { lead, created } = await captureLead(value, tenant, { type: 'lead.captured', detail: channel + ' enquiry', actor: 'customer' });
+  await ChatSession.updateOne({ sessionId, dealershipId: tenant }, { $setOnInsert: { sessionId, dealershipId: tenant }, $set: { visitorName: value.name, visitorEmail: value.email, ...(created ? { leadId: lead._id } : {}) } }, { upsert: true });
+  return res.status(201).json({ success: true, message: 'Your contact request has been received.' });
+}
+app.post('/api/chat/lead', asyncRoute((req,res) => captureConversationLead(req,res,'text')));
+app.post('/api/integrations/voice/lead', voiceAuth, asyncRoute((req,res) => captureConversationLead(req,res,'voice')));
+app.post('/api/integrations/voice/booking', voiceAuth, asyncRoute(async (req,res) => {
+  try { verifySession(req.body.sessionToken, JWT_SECRET); }
+  catch { return res.status(401).json({ success: false, message: 'Conversation expired.' }); }
+  if (req.body.confirmed !== true) return res.status(400).json({ success: false, message: 'Confirm the complete booking details with the customer first.' });
+  return createBooking(req,res);
+}));
 
 app.get('/api/chat/sessions', authMiddleware, async (req, res) => {
   try {
     const { page, limit } = safePagination(req.query);
-    const filter = req.query.status ? { status: req.query.status } : {};
+    const filter = typeof req.query.status === 'string' ? { status: req.query.status } : {};
     const [sessions, total] = await Promise.all([
-      ChatSession.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit),
-      ChatSession.countDocuments(filter)
+      ChatSession.find(scope(req.dealershipId, filter)).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit),
+      ChatSession.countDocuments(scope(req.dealershipId, filter))
     ]);
     res.json({ success: true, sessions, total, page, pages: Math.ceil(total / limit) });
   } catch {
@@ -1178,7 +1186,7 @@ app.get('/api/chat/sessions', authMiddleware, async (req, res) => {
 
 app.get('/api/chat/session/:sessionId', authMiddleware, async (req, res) => {
   try {
-    const session = await ChatSession.findOne({ sessionId: cleanText(req.params.sessionId, 120) });
+    const session = await ChatSession.findOne(scope(req.dealershipId, { sessionId: cleanText(req.params.sessionId, 120) }));
     if (!session) return res.status(404).json({ success: false, message: 'Conversation not found.' });
     res.json({ success: true, session });
   } catch {
@@ -1621,12 +1629,15 @@ app.get('/api/health', (req, res) => {
     message: '✅ TataEV API running',
     database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
     assistant: {
-      mode: MISTRAL_API_KEY ? 'mistral' : 'local',
+      mode: process.env.RAG_SERVICE_URL ? 'rag' : MISTRAL_API_KEY ? 'mistral' : 'local',
       mistralConfigured: Boolean(MISTRAL_API_KEY),
     },
     automation: {
       configured: Boolean(process.env.N8N_AUTOMATION_WEBHOOK_URL || process.env.N8N_BOOKING_WEBHOOK_URL || process.env.N8N_LEAD_WEBHOOK_URL),
       signatureConfigured: Boolean(process.env.N8N_WEBHOOK_SECRET),
+      emailFollowupConfigured: !configurationError('email', publicDealership()),
+      whatsappConfigured: !configurationError('whatsapp', publicDealership()),
+      voiceToolsConfigured: Boolean(process.env.ELEVENLABS_TOOL_SECRET?.length >= 24),
     },
     payments: {
       provider: 'razorpay',
@@ -1675,6 +1686,14 @@ function startServer(port = PORT) {
     console.log(`   POST /api/payments/webhook    → Verified Razorpay events`);
     console.log(`   GET  /api/health              → Health check\n`);
   });
+  let busy = false;
+  const worker = setInterval(async () => {
+    if (busy || mongoose.connection.readyState !== 1) return;
+    busy = true;
+    try { await runDueFollowUps(); } catch { console.error('Follow-up worker failed; will check the queue again.'); } finally { busy = false; }
+  }, 5000);
+  worker.unref();
+  server.on('close', () => clearInterval(worker));
   connectDatabase();
   return server;
 }

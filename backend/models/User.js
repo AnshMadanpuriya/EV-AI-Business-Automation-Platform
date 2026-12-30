@@ -2,9 +2,10 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
+  dealershipId: { type: String, default: 'default', required: true, index: true },
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true },
-  password: { type: String, required: true, minlength: 6 },
+  password: { type: String, required: true, minlength: 6, select: false },
   role: { type: String, enum: ['admin', 'agent', 'viewer', 'user'], default: 'viewer' },
   company: { type: String, default: 'Tata Motors EV' },
   phone: { type: String, default: '' },
