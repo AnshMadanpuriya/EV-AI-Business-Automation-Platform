@@ -6,6 +6,7 @@ import Overview from '../components/Dashboard/Overview';
 import Leads from '../components/Dashboard/Leads';
 import Bookings from '../components/Dashboard/Bookings';
 import Conversations from '../components/Dashboard/Conversations';
+import Staff from '../components/Dashboard/Staff';
 import Analytics from '../components/Dashboard/Analytics';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,6 +16,7 @@ const PAGE_TITLES = {
   '/dashboard/bookings': 'Bookings',
   '/dashboard/conversations': 'Conversations',
   '/dashboard/analytics': 'Analytics',
+  '/dashboard/staff': 'Staff',
 };
 
 export default function DashboardPage() {
@@ -86,6 +88,7 @@ export default function DashboardPage() {
             <Route path="leads" element={<Leads />} />
             <Route path="bookings" element={<Bookings />} />
             <Route path="conversations" element={<Conversations />} />
+            <Route path="staff" element={<Staff />} />
             <Route path="analytics" element={<Analytics />} />
           </Routes>
         </main>

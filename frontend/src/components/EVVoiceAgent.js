@@ -1,14 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import './EVVoiceAgent.css';
+import { conversationToken } from '../utils/conversation';
 
-const AGENT_ID = 'agent_6701knpzdtj4fjy85jkrc0kbqye9';
+const AGENT_ID = process.env.REACT_APP_ELEVENLABS_AGENT_ID || '';
 
 export default function EVVoiceAgent() {
+  const [token, setToken] = useState('');
+  useEffect(() => {
+    if (!AGENT_ID) return undefined;
+    let active = true;
+    const refresh = () => conversationToken().then(t => { if (active) setToken(t); }).catch(() => { if (active) setToken(''); });
+    refresh();
+    window.addEventListener('ev-conversation-reset', refresh);
+    return () => { active = false; window.removeEventListener('ev-conversation-reset', refresh); };
+  }, []);
   const widgetRef = useRef(null);
   const [initialStateReady, setInitialStateReady] = useState(false);
 
   useEffect(() => {
+    if (!token || !AGENT_ID) return undefined;
     let cancelled = false;
     let timerId;
     let attempts = 0;
@@ -95,12 +106,15 @@ export default function EVVoiceAgent() {
       widgetObserver?.disconnect();
       window.clearTimeout(timerId);
     };
-  }, []);
+  }, [token]);
 
+  if (!token || !AGENT_ID) return null;
   return React.createElement('elevenlabs-convai', {
     ref: widgetRef,
     id: 'tataev-voice-agent',
     'agent-id': AGENT_ID,
+    key: token,
+    'dynamic-variables': JSON.stringify({ session_token: token }),
     variant: 'compact',
     placement: 'bottom-right',
     dismissible: 'true',

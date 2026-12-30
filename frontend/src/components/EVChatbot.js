@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./EVChatbot.css";
+import { conversationToken, resetConversation } from "../utils/conversation";
 
-const RAG_API_URL =
-  process.env.REACT_APP_RAG_API_URL || "http://127.0.0.1:8000";
 const NODE_API_URL =
   process.env.REACT_APP_API_URL || "http://127.0.0.1:5000/api";
 
@@ -68,6 +67,24 @@ export default function EVChatbot() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [service, setService] = useState("checking");
+  const [showContact, setShowContact] = useState(false);
+  const [contact, setContact] = useState({ name: "", email: "", phone: "", vehicle: "", emailConsent: false, whatsappConsent: false });
+  const [contactResult, setContactResult] = useState("");
+  const [contactBusy, setContactBusy] = useState(false);
+  async function captureContact(event) {
+    event.preventDefault(); setContactBusy(true); setContactResult("");
+    try {
+      const token = await conversationToken();
+      const response = await fetch(NODE_API_URL + "/chat/lead", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: contact.name, email: contact.email, phone: contact.phone, vehicle: contact.vehicle, interest: "purchase", confirmed: true, consent: { email: contact.emailConsent, whatsapp: contact.whatsappConsent }, sessionToken: token })
+      });
+      const data = await response.json();
+      setContactResult(data.message || (response.ok ? "Request received." : "Unable to submit request."));
+      if (response.ok) setContact({ name: "", email: "", phone: "", vehicle: "", emailConsent: false, whatsappConsent: false });
+    } catch { setContactResult("Unable to submit request. Please retry."); }
+    finally { setContactBusy(false); }
+  }
 
   const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
@@ -110,18 +127,11 @@ export default function EVChatbot() {
       }
     };
 
-    const ragHealth = await readHealth(`${RAG_API_URL}/health`);
-
-    if (ragHealth && ragHealth.ready !== false) {
-      setService(ragHealth.mode === "mistral" ? "mistral" : "rag");
-      return;
-    }
-
     const nodeHealth = await readHealth(`${NODE_API_URL}/health`);
 
     if (nodeHealth) {
       setService(
-        nodeHealth.assistant?.mode === "mistral" ? "mistral" : "fallback",
+        nodeHealth.assistant?.mode === "rag" ? "rag" : nodeHealth.assistant?.mode === "mistral" ? "mistral" : "fallback",
       );
       return;
     }
@@ -138,6 +148,7 @@ export default function EVChatbot() {
   }, [checkServices, isOpen]);
 
   const clearChat = () => {
+    resetConversation();
     setMessages([firstMessage]);
     setInput("");
   };
@@ -168,46 +179,21 @@ export default function EVChatbot() {
         role: message.role,
         content: message.text,
       }));
-      const services = [
-        { url: `${RAG_API_URL}/chat`, answerKey: "answer", status: "rag", timeout: 30000 },
-        { url: `${NODE_API_URL}/chat`, answerKey: "response", status: "fallback", timeout: 7000 },
-      ];
-      let answer = "";
-
-      for (const current of services) {
-        const controller = new AbortController();
-        const timeout = window.setTimeout(
-          () => controller.abort(),
-          current.timeout,
-        );
-
-        try {
-          const response = await fetch(current.url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: question, history }),
-            signal: controller.signal,
-          });
-          const data = await response.json();
-
-          if (response.ok && data[current.answerKey]) {
-            answer = data[current.answerKey];
-            if (data.mode === "mistral") {
-              setService("mistral");
-            } else if (current.status === "rag") {
-              setService("rag");
-            } else {
-              setService("fallback");
-            }
-            break;
-          }
-        } catch {
-          // Try the next available service.
-        } finally {
-          window.clearTimeout(timeout);
-        }
-      }
-
+      const token = await conversationToken();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 50000);
+      let data;
+      try {
+        const response = await fetch(NODE_API_URL + "/chat", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: question, history, sessionToken: token, turnId: crypto.randomUUID() }),
+          signal: controller.signal,
+        });
+        data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Chat unavailable");
+      } finally { clearTimeout(timeout); }
+      const answer = data.response;
+      setService(data.mode === "rag" ? "rag" : data.mode === "mistral" ? "mistral" : "fallback");
       if (!answer) throw new Error("No EV assistant service is available.");
 
       setMessages((previous) => [
@@ -277,6 +263,7 @@ export default function EVChatbot() {
                 type="button"
                 className="ev-header-button"
                 onClick={startNewChat}
+                disabled={loading}
                 title="New chat and retry connection"
                 aria-label="New chat and retry connection"
               >
@@ -294,6 +281,16 @@ export default function EVChatbot() {
             </div>
           </header>
 
+          <div className="px-3 py-2 text-xs">
+            <button type="button" onClick={() => setShowContact(v => !v)} className="text-cyan-300 underline">{showContact ? "Close contact form" : "Request dealership follow-up"}</button>
+            {showContact && <form onSubmit={captureContact} className="space-y-2 mt-2">
+              {["name","email","phone","vehicle"].map(field => <label key={field} className="block capitalize">{field}<input className="input-field w-full" type={field === "email" ? "email" : field === "phone" ? "tel" : "text"} required={field === "name"} value={contact[field]} onChange={e => setContact(c => ({ ...c, [field]: e.target.value }))} /></label>)}
+              <label className="block"><input type="checkbox" checked={contact.emailConsent} onChange={e => setContact(c => ({ ...c, emailConsent: e.target.checked }))} /> I agree to receive EV follow-up emails.</label>
+              <label className="block"><input type="checkbox" checked={contact.whatsappConsent} onChange={e => setContact(c => ({ ...c, whatsappConsent: e.target.checked }))} /> I agree to receive EV follow-ups on WhatsApp.</label>
+              <button className="btn-primary px-3 py-1" disabled={contactBusy}>{contactBusy ? "Submitting…" : "Confirm contact request"}</button>
+              {contactResult && <p role="status">{contactResult}</p>}
+            </form>}
+          </div>
           <div
             ref={messagesContainerRef}
             className="ev-chat-messages"
