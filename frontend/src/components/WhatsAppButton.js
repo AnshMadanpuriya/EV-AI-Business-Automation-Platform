@@ -2,7 +2,7 @@ import React from 'react';
 
 import './WhatsAppButton.css';
 
-const WHATSAPP_NUMBER = process.env.REACT_APP_WHATSAPP_NUMBER || '';
+const WHATSAPP_NUMBER = '919343144870';
 const SMART_MESSAGE = [
   'Namaste TataEV team! 👋',
   'I am visiting your EV AI website and would like help choosing an electric vehicle.',
@@ -32,7 +32,6 @@ function WhatsAppIcon() {
 }
 
 export default function WhatsAppButton() {
-  if (!/^\d{10,15}$/.test(WHATSAPP_NUMBER)) return null;
   return (
     <a
       className="whatsapp-smart-chat"

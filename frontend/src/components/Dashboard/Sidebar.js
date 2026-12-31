@@ -32,7 +32,7 @@ export default function Sidebar({ mobile, onClose }) {
 
       {/* Nav */}
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-        {[...nav, ...(user?.role === 'admin' ? [{ to:'/dashboard/staff', icon:Settings, label:'Staff' }] : [])].map(({ to, icon: Icon, label, end }) => (
+        {nav.map(({ to, icon: Icon, label, end }) => (
           <NavLink key={to} to={to} end={end} onClick={onClose}
             className={({ isActive }) => `flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${isActive ? 'bg-ev-blue/15 text-white border border-ev-blue/20' : 'text-gray-400 hover:text-white hover:bg-ev-border/50'}`}>
             <div className="flex items-center gap-3">

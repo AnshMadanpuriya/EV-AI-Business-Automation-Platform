@@ -3,14 +3,10 @@ const mongoose = require('mongoose');
 const messageSchema = new mongoose.Schema({
   role: { type: String, enum: ['user', 'assistant'], required: true },
   content: { type: String, required: true },
-  turnId: String,
-  mode: String,
-  channel: { type: String, enum: ['text', 'voice', 'whatsapp'], default: 'text' },
   timestamp: { type: Date, default: Date.now }
 });
 
 const chatSessionSchema = new mongoose.Schema({
-  dealershipId: { type: String, default: 'default', required: true, index: true },
   sessionId: { type: String, required: true, unique: true },
   visitorName: { type: String, default: 'Visitor' },
   visitorEmail: { type: String, default: '' },

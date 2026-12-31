@@ -465,12 +465,12 @@ function HowItWorks() {
 // ============================================================
 function VoiceAgentSection() {
   const capabilities = [
-    'Submit test-drive requests by voice (when configured)',
-    'Ask about EV models and verified specifications',
-    'Ask general charging questions',
-    'Request help from the dealership',
+    'Book test rides by just speaking',
+    'Get real-time EV range & pricing',
+    'Resolve charging issues instantly',
+    'Schedule service appointments',
     'Qualify and capture your details',
-    'Share contact details for staff follow-up',
+    'Escalate to human agent if needed',
   ];
 
   const ref = useRef(null);
@@ -492,7 +492,7 @@ function VoiceAgentSection() {
         <AnimatedSection className="voice-showcase__header">
           <div className="voice-showcase__badge">
             <span />
-            ElevenLabs Voice AI
+            ElevenLabs Voice AI · Live
           </div>
           <h2>
             Talk to our AI Agent —{' '}
@@ -523,7 +523,7 @@ function VoiceAgentSection() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, background: '#00FF88', borderRadius: '50%', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-                <span style={{ fontSize: 10, color: '#00FF88' }}>{process.env.REACT_APP_ELEVENLABS_AGENT_ID ? 'Configured' : 'Setup required'}</span>
+                <span style={{ fontSize: 10, color: '#00FF88' }}>Live</span>
               </div>
             </div>
             <div style={{ padding: 20, background: '#080C14', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -532,7 +532,7 @@ function VoiceAgentSection() {
                   <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(255,107,0,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
                 ))}
               </div>
-              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>{process.env.REACT_APP_ELEVENLABS_AGENT_ID ? 'Use “Start a call” in the bottom-right corner' : 'Voice requires dealership configuration'}</p>
+              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>Use “Start a call” in the bottom-right corner</p>
             </div>
           </motion.div>
 
@@ -875,13 +875,14 @@ function Contact() {
   setError('');
 
   try {
-    const base = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-    const response = await fetch(base + '/enquiry', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, consent: { email: form.emailConsent === true, whatsapp: form.whatsappConsent === true } })
-    });
-    const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.message || 'Unable to save enquiry.');
+    await fetch(
+      'https://script.google.com/macros/s/AKfycbwp4eHb1lF8HS6m7pVzEP7dm37eneyufbjTbSm-JZcbFVFUErM3wzBOy7hVLBA0mWBlhg/exec',
+      {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify(form),
+      }
+    );
 
     setSavedData({ ...form });
     setSent(true);
@@ -894,7 +895,7 @@ function Contact() {
     });
   } catch (err) {
     console.error(err);
-    setError(err.message || 'Unable to save enquiry.');
+    setError('Google Sheet me data save nahi hua.');
   } finally {
     setLoading(false);
   }
@@ -975,10 +976,6 @@ function Contact() {
                   onFocus={e => e.target.style.borderColor='#0066FF'}
                   onBlur={e => e.target.style.borderColor='#1A2540'} />
               </div>
-              <div style={{ display:'grid', gap:8, marginBottom:12, fontSize:12, color:'#D1D5DB' }}>
-                <label><input type="checkbox" checked={Boolean(form.emailConsent)} onChange={e => setForm(p => ({ ...p, emailConsent:e.target.checked }))}/> I agree to receive EV follow-up emails.</label>
-                <label><input type="checkbox" checked={Boolean(form.whatsappConsent)} onChange={e => setForm(p => ({ ...p, whatsappConsent:e.target.checked }))}/> I agree to receive EV follow-ups on WhatsApp.</label>
-              </div>
               {error && (
                 <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: '#F87171' }}>
                   ⚠️ {error}
@@ -1003,7 +1000,7 @@ function Contact() {
                 }
               </motion.button>
               <p style={{ textAlign: 'center', fontSize: 11, color: '#374151', marginTop: 10 }}>
-                 🔒 Saved to the dealership CRM after successful submission
+                 🔒 Securely stored in Google Sheets
               </p>
             </motion.form>
           )}

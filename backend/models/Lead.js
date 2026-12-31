@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 
 const leadSchema = new mongoose.Schema({
-  dealershipId: { type: String, default: 'default', required: true, index: true },
   name: { type: String, required: true, trim: true },
   email: { type: String, default: '', lowercase: true, trim: true },
   phone: { type: String, default: '', trim: true },
@@ -23,18 +22,13 @@ const leadSchema = new mongoose.Schema({
   tags: [{ type: String }],
   consent: {
     whatsapp: { type: Boolean, default: false },
-    email: { type: Boolean, default: false },
     marketing: { type: Boolean, default: false },
     capturedAt: { type: Date }
   },
   followUp: {
     channel: { type: String, enum: ['whatsapp', 'email', 'call', 'none'], default: 'none' },
     scheduledAt: { type: Date },
-    status: { type: String, enum: ['none', 'scheduled', 'triggered', 'sent', 'delivered', 'read', 'completed', 'failed', 'cancelled', 'unknown'], default: 'none' },
-    eventId: { type: String },
-    providerId: { type: String },
-    message: { type: String, default: '' },
-    updatedAt: { type: Date },
+    status: { type: String, enum: ['none', 'scheduled', 'triggered', 'completed', 'failed'], default: 'none' },
     lastAttemptAt: { type: Date },
     error: { type: String, default: '' }
   },
@@ -54,12 +48,9 @@ const leadSchema = new mongoose.Schema({
   archivedAt: { type: Date }
 }, { timestamps: true });
 
-leadSchema.index({ dealershipId: 1, email: 1 });
-leadSchema.index({ dealershipId: 1, phone: 1 });
+leadSchema.index({ email: 1 }, { sparse: true });
+leadSchema.index({ phone: 1 }, { sparse: true });
 leadSchema.index({ status: 1, temperature: 1, createdAt: -1 });
 leadSchema.index({ 'followUp.scheduledAt': 1, 'followUp.status': 1 });
-
-leadSchema.index({ 'followUp.eventId': 1 }, { sparse: true });
-leadSchema.index({ 'followUp.providerId': 1 }, { sparse: true });
 
 module.exports = mongoose.model('Lead', leadSchema);

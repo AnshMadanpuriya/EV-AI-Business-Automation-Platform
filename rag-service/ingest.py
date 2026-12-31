@@ -1,7 +1,5 @@
 import os
 import shutil
-import tempfile
-from knowledge import verified_sources
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -24,8 +22,10 @@ def load_all_documents():
     if not DATA_DIR.exists():
         raise FileNotFoundError(f"Data folder nahi mila: {DATA_DIR}")
 
-    approved = verified_sources()
-    supported_files = [DATA_DIR / name for name in approved]
+    supported_files = list(DATA_DIR.glob("*.txt"))
+    supported_files += list(DATA_DIR.glob("*.md"))
+    supported_files += list(DATA_DIR.glob("*.pdf"))
+
     if not supported_files:
         raise FileNotFoundError(
             f"Data folder mein koi .txt, .md ya .pdf file nahi mili: {DATA_DIR}"
@@ -54,9 +54,6 @@ def load_all_documents():
             for document in file_documents:
                 document.metadata["source"] = file_path.name
                 document.metadata["brand"] = brand_name
-                document.metadata["source_url"] = approved[file_path.name]["source_url"]
-                document.metadata["reviewed_on"] = approved[file_path.name]["reviewed_on"]
-                document.metadata["sha256"] = approved[file_path.name]["sha256"]
 
             documents.extend(file_documents)
 
@@ -99,29 +96,23 @@ def create_vector_database():
     print(f"\nTotal documents loaded: {len(documents)}")
     print(f"Total chunks created: {len(chunks)}")
 
-    # Build in a temporary directory; keep the old index on embedding failure.
-    embeddings = MistralAIEmbeddings(model="mistral-embed", api_key=api_key)
-    temp = Path(tempfile.mkdtemp(prefix="chroma-stage-", dir=BASE_DIR))
-    backup = BASE_DIR / "chroma_db.previous"
-    try:
-        vector_store = Chroma.from_documents(documents=chunks, embedding=embeddings,
-            persist_directory=str(temp), collection_name="ev_vehicles")
-        # Stop the RAG service before ingesting; restart after the index swap.
-        if backup.exists():
-            shutil.rmtree(backup)
-        if CHROMA_DIR.exists():
-            CHROMA_DIR.rename(backup)
-        try:
-            temp.rename(CHROMA_DIR)
-        except OSError:
-            if backup.exists():
-                backup.rename(CHROMA_DIR)
-            raise
-        if backup.exists():
-            shutil.rmtree(backup)
-    finally:
-        if temp.exists():
-            shutil.rmtree(temp)
+    if CHROMA_DIR.exists():
+        print("Purana Chroma database remove ho raha hai...")
+        shutil.rmtree(CHROMA_DIR)
+
+    print("Mistral embeddings generate ho rahi hain...")
+
+    embeddings = MistralAIEmbeddings(
+        model="mistral-embed",
+        api_key=api_key
+    )
+
+    vector_store = Chroma.from_documents(
+        documents=chunks,
+        embedding=embeddings,
+        persist_directory=str(CHROMA_DIR),
+        collection_name="ev_vehicles"
+    )
 
     print("\nChroma vector database successfully create ho gaya.")
     print(f"Database location: {CHROMA_DIR}")
@@ -132,7 +123,7 @@ def create_vector_database():
 
     print(f"Brands added: {', '.join(brand_files)}")
 
-    return CHROMA_DIR
+    return vector_store
 
 
 if __name__ == "__main__":

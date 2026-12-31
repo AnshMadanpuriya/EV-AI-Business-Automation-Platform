@@ -11,6 +11,3 @@ build/
 dist/
 downloads/
 *.log
-
-rag-service/chroma-stage-*/
-rag-service/chroma_db.previous/

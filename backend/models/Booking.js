@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 
 const bookingSchema = new mongoose.Schema({
-  dealershipId: { type: String, default: 'default', required: true, index: true },
   bookingCode: {
     type: String,
     unique: true,

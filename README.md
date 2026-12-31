@@ -284,7 +284,3 @@ MIT License — Free for commercial use.
 ---
 
 Built with ❤️ for the EV revolution 🔋⚡
-
-## CRM and provider integration upgrade
-
-See [Production CRM and AI integrations](docs/PRODUCTION_CRM_INTEGRATIONS.md) for environment setup, n8n, WhatsApp, ElevenLabs tools, tenancy and verification.

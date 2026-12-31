@@ -1,4 +1,4 @@
-const VALID_EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VALID_INDIAN_PHONE = /^[6-9]\d{9}$/;
 
 function normalizedPhone(value = '') {

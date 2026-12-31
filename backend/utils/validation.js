@@ -43,9 +43,8 @@ function validateLead(body = {}) {
       sessionId: cleanText(body.sessionId, 120),
       consent: {
         whatsapp: body.consent?.whatsapp === true,
-        email: body.consent?.email === true,
         marketing: body.consent?.marketing === true,
-        capturedAt: body.consent?.capturedAt || (body.consent?.whatsapp || body.consent?.email || body.consent?.marketing ? new Date() : undefined)
+        capturedAt: body.consent?.capturedAt || (body.consent?.whatsapp || body.consent?.marketing ? new Date() : undefined)
       }
     }
   };
